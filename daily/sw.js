@@ -1,12 +1,14 @@
-// Saved copies are fetched fresh ({ cache: "reload" }); otherwise GitHub Pages' 10-minute browser cache
-// can lock an old file into the offline copy until the next version.
-const CACHE = "stx-field-daily-v4";
+const CACHE = "stx-field-daily-v5";
 const ASSETS = [
   "./",
   "./index.html",
   "./app.js",
-  "./app.js?v=21",
+  "./app.js?v=25",
   "./home-button.js",
+  "./fonts/sig-classic.woff2",
+  "./fonts/sig-formal.woff2",
+  "./fonts/sig-bold.woff2",
+  "./fonts/sig-pen.woff2",
   "./jspdf.umd.min.js",
   "./pdf.min.js",
   "./pdf.worker.min.js",
@@ -20,7 +22,9 @@ const ASSETS = [
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((a) => new Request(a, { cache: "reload" })))).then(() => self.skipWaiting())
+    // cache: "reload" skips the browser's own short-term cache, so a new version never
+    // stores files left over from the version before it.
+    caches.open(CACHE).then((cache) => cache.addAll(ASSETS.map((u) => new Request(u, { cache: "reload" })))).then(() => self.skipWaiting())
   );
 });
 

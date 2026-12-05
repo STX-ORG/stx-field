@@ -1,8 +1,9 @@
 // STX Field "Home" button: a house icon in each app's top bar that goes back to the STX Field home screen.
 // Tool Trailer and Visa: placed just left of the Settings (gear) button, styled like it.
 // Daily Report: a round button in the top-right corner of the navy header.
+// Material Transfer: a round button at the start of the menu in its top bar.
 // The app redraws its header between screens, so the button is put back whenever it goes missing.
-// The same file is copied into trailer/js/, daily/ and source/visa/public/. Keep the copies identical.
+// The same file is copied into trailer/js/, daily/, material/ and source/visa/public/. Keep the copies identical.
 (function () {
   var HOME = "../";
   var ID = "stx-home-btn";
@@ -20,6 +21,9 @@
       "#" + ID + ".stx-corner{position:absolute;top:calc(env(safe-area-inset-top) + 12px);right:12px;width:42px;height:42px;" +
       "border-radius:50%;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);color:#fff;z-index:5}" +
       "#" + ID + ".stx-corner:active{background:rgba(255,255,255,.25)}" +
+      "#" + ID + ".stx-nav{width:40px;height:40px;margin-right:4px;border-radius:50%;color:inherit;" +
+      "border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.06)}" +
+      "#" + ID + ".stx-nav:active{background:rgba(255,255,255,.18)}" +
       "@media print{#" + ID + "{display:none}}";
     document.head.appendChild(s);
   }
@@ -43,6 +47,9 @@
     if (gear) {
       // Same look as the gear next to it
       gear.parentNode.insertBefore(make(gear.className), gear);
+    } else if (header.querySelector("nav")) {
+      var nav = header.querySelector("nav");
+      nav.insertBefore(make("stx-nav"), nav.firstChild);
     } else {
       if (getComputedStyle(header).position === "static") header.style.position = "relative";
       header.appendChild(make("stx-corner"));

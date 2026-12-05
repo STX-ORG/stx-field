@@ -122,6 +122,11 @@
           <div class="txt"><b>Visa Summary</b><span class="sub">Code card charges and attach receipts</span><span class="status" id="st-visa"></span></div>
           <div class="go">›</div>
         </a>
+        <a class="tile" style="--accent:#8a3b12" href="material/">
+          <div class="ic"><svg viewBox="0 0 24 24"><path d="M3 7l9-4 9 4-9 4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/></svg></div>
+          <div class="txt"><b>Material Transfer</b><span class="sub">Inventory transfers and bills of lading</span><span class="status" id="st-material"></span></div>
+          <div class="go">›</div>
+        </a>
       </nav>
 
       <section class="help">
@@ -146,7 +151,7 @@
 
   <script>
     // Bump APP_VERSION together with VERSION in sw.js whenever anything in STX Field changes.
-    var APP_VERSION = "1.5";
+    var APP_VERSION = "1.6";
     document.getElementById("version").textContent = "v" + APP_VERSION;
 
     var standalone = window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
@@ -219,6 +224,17 @@
       var sent = reports.filter(function (r) { return r && r.status === "sent" && r.sentAt; });
       sent.sort(function (a, b) { return String(b.sentAt).localeCompare(String(a.sentAt)); });
       if (sent.length) setStatus("st-daily", "Last report sent " + shortDate(sent[0].sentAt), "done");
+    })();
+
+    // ---- Material Transfer: drafts waiting, else last one issued (the built-in example doesn't count) ----
+    (function () {
+      var saved = readJSON("stx-material-transfers-v1");
+      var list = ((saved && saved.state && saved.state.transfers) || []).filter(function (t) { return t && t.id !== "example-ampacet-palmetto"; });
+      var drafts = list.filter(function (t) { return t.status === "draft"; });
+      if (drafts.length) { setStatus("st-material", plural(drafts.length, "draft") + " not issued", "open"); return; }
+      var issued = list.filter(function (t) { return t.status === "issued" && t.updatedAt; });
+      issued.sort(function (a, b) { return String(b.updatedAt).localeCompare(String(a.updatedAt)); });
+      if (issued.length) setStatus("st-material", "Last transfer " + shortDate(issued[0].updatedAt), "done");
     })();
 
     // ---- Visa: newest week and how many charges still need coding ----
@@ -296,5 +312,6 @@
     // Coming back from an app (or switching back to the phone app) refreshes the status lines.
     window.addEventListener("pageshow", function (e) { if (e.persisted) location.reload(); });
   </script>
+<script src="stx-move.js" defer></script>
 </body>
 </html>

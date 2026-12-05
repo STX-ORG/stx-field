@@ -1,7 +1,7 @@
 {
   "name": "STX Field",
   "short_name": "STX Field",
-  "description": "Tool Trailer Inventory, Daily Report and Visa Summary in one app",
+  "description": "Tool Trailer Inventory, Daily Report, Visa Summary and Material Transfer in one app",
   "id": "/stx-field/",
   "start_url": "/stx-field/",
   "scope": "/stx-field/",

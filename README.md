@@ -1,31 +1,34 @@
 # STX Field
 
-One phone app for STX supervisors and foremen. It opens to a home screen with three buttons:
+One phone app for STX supervisors and foremen. It opens to a home screen with four buttons:
 
 | Button | What it is | Folder |
 |---|---|---|
 | **Tool Trailer Inventory** | Weekly tool trailer inspection → signed PDF | `trailer/` |
 | **Daily Report** | Daily Project Summary → PDF to reports@stxrailroad.com | `daily/` |
 | **Visa Summary** | Code Synovus Visa charges, attach receipts → one packet PDF | `visa/` (built from `source/visa/`) |
+| **Material Transfer** | Inventory transfers and bills of lading → PDF to materials@stxrailroad.com | `material/` (built from the `stx-material-transfer` repo) |
 
-Live at **https://railboss70.github.io/stx-field/**
+Live at **https://stx-org.github.io/stx-field/**
 
 The home screen also shows:
 - **"Good morning, [first name]"** using the name already saved in Tool Trailer or Daily Report (or Visa).
-- **Unfinished work** on each button: an inspection in progress, unsent daily drafts, Visa charges still to code. Otherwise it shows the last one done.
+- **Unfinished work** on each button: an inspection in progress, unsent daily drafts, Visa charges still to code, Material Transfer drafts not issued. Otherwise it shows the last one done.
 - **Help:** Call or Text Matthew Pitsenbarger (470-755-4860).
 - **Version** at the bottom, and a green **"new version is ready → Update"** bar when you push a change.
 
-Inside each app, a **house button** in the top bar goes back to the STX Field home screen (next to the gear in Tool Trailer and Visa, top-right corner in Daily Report).
+Inside each app, a **house button** in the top bar goes back to the STX Field home screen (next to the gear in Tool Trailer and Visa, top-right corner in Daily Report, at the start of the menu in Material Transfer).
 
 ## Put it on a phone
 - **iPhone:** open the link in **Safari** → **Share** → **Add to Home Screen** → name it **STX Field**.
 - **Android:** open the link in Chrome → **⋮** → **Add to Home screen**.
 
 ## These are copies
-The apps in this repo are **copies** of `stx-tool-trailer-inspection`, `stx-daily-summary` and
-`stx-visa-packet`, made on Nov 20, 2026. Those original apps and their links were not changed and keep
-working. **Make future changes here**; the originals are frozen.
+The apps in this repo are **copies** of `stx-tool-trailer-inspection`, `stx-daily-summary`,
+`stx-visa-packet` and `stx-material-transfer`, last brought up to date on Dec 5, 2026 (Daily Report
+Version 25, Tool Trailer with the signature options, Visa 24, Material Transfer as of Sep 25, 2026).
+Crews are moving to STX Field, so **make future changes here**; the originals stay up only so old icons
+keep working long enough to back up their data.
 
 The copies share saved data with the originals on the same phone browser (same website), except on
 iPhone home-screen apps, where each icon keeps its own data. If you ever change how an app saves its
@@ -38,9 +41,10 @@ data, give the STX Field copy new storage names first.
 | Tool Trailer | files in `trailer/` (see the table in the original repo's README) | bump `VERSION` in `trailer/sw.js` |
 | Daily Report | `daily/app.js`, `daily/index.html` | bump `CACHE` in `daily/sw.js` |
 | Visa | source in `source/visa/src/` | build it (below) |
+| Material Transfer | source in the `stx-material-transfer` repo | build there with `npx vite build --config vite.spa.config.ts --base /stx-field/material/ --outDir <folder>`, copy the result into `material/`, then redo the STX Field lines in `material/index.html` (title STX Field, `apple-touch-icon` and `manifest` pointing at `/stx-field/`, load `./home-button.js`) and keep `material/home-button.js` |
 | Icon | `assets/icon-1024.png` is the master; the other sizes are made from it | bump versions as above |
 
-Keep `home-button.js` (in `trailer/js/`, `daily/`, `source/visa/public/`) and the line that loads it in each
+Keep `home-button.js` (in `trailer/js/`, `daily/`, `material/`, `source/visa/public/`) and the line that loads it in each
 app's `index.html`. If the house button disappears after a change, that line is what went missing.
 
 ### Building Visa
@@ -57,6 +61,12 @@ Commit both `source/visa/` and `visa/`. The Visa version number is `APP_VERSION`
 2. In that app's `index.html`: load `./home-button.js`, and point `rel="manifest"` and `apple-touch-icon` at `../`.
 3. Give its service worker cache names that start with `stx-field-<app>-` and only delete its own.
 4. Add an `<a class="tile">` to the home screen `index.html` and bump the versions.
+
+## Back up & move
+`backup.html` and `stx-move.js` (loaded by the home screen) let a phone save everything STX Field and the
+old separate apps stored into one file, and load it back. In STX Field a blue bar offers **Restore your
+data** until it's used or closed. Restoring a Daily, Visa, Tool Trailer or Material Transfer backup only
+replaces that app's data, so several backups can be restored one after another.
 
 ## Hosting
 GitHub Pages → Settings → Pages → Deploy from a branch → **main / (root)**.
