@@ -1,5 +1,5 @@
 const DEFAULT_EMAIL = "reports@stxrailroad.com";
-const APP_VERSION = "25";
+const APP_VERSION = "26";
 const CREW_PRESETS = ["Foreman", "Laborer", "Operator", "Hi-Rail Operator", "Truck Driver", "Welder", "Flagman"];
 const EQUIP_PRESETS = ["Excavator", "Tamper", "Regulator", "Spike Driver", "Loader", "Pickup"];
 const PRESETS = CREW_PRESETS.concat(EQUIP_PRESETS);
@@ -224,10 +224,63 @@ function blobToDataUrl(blob) {
   });
 }
 
+// Equipment does not count toward man-hours, so a write-in like "Skid Steer" or "Truck"
+// should start out as Equipment. Names that describe a person (operator, driver, welder…)
+// stay Crew. The Crew / Equipment buttons can always change it.
+const CREW_WORDS = /\b(operators?|drivers?|laborers?|labou?rers?|foreman|foremen|superintendents?|supers?|supervisors?|flagm[ae]n|flaggers?|welders?|helpers?|mechanics?|crew|man|men|apprentices?|inspectors?|rwic|eic|watchm[ae]n|surveyors?|managers?|engineers?|techs?|technicians?|employees?|hands?)\b/;
+const EQUIP_WORDS = /(excavator|tamper|regulator|spike ?driver|loader|pickup|truck|skid ?steer|\bmini\b|backhoe|dozer|grader|crane|boom|hi-?rail|hy-?rail|tie (handler|crane|inserter|plater|remover|exchanger)|dump|trailer|forklift|telehandler|lull|roller|compactor|generator|rail ?saw|tie ?saw|kubota|bobcat|cat \d|ballast|gradall|knuckle|plate ?(machine|compactor)|anchor (machine|spreader|squeezer)|spiker|adzer|clipper|broom|undercutter|vac(uum)? truck|water truck|fuel truck|utv|gator|atv|side ?by ?side|equipment|machine)/;
 function inferKind(name) {
   const n = String(name || "").trim().toLowerCase();
+  if (!n) return "crew";
   if (EQUIP_PRESETS.some((p) => p.toLowerCase() === n)) return "equip";
-  return "crew";
+  if (CREW_PRESETS.some((p) => p.toLowerCase() === n)) return "crew";
+  if (CREW_WORDS.test(n)) return "crew";
+  return EQUIP_WORDS.test(n) ? "equip" : "crew";
+}
+
+// Hours are per person (or per machine): man-hours = QTY × Hours.
+const MAX_HOURS_EACH = 16;
+function numOf(v) {
+  const n = parseFloat(String(v == null ? "" : v).replace(/,/g, ""));
+  return Number.isFinite(n) ? n : null;
+}
+function fmtNum(n) {
+  return String(Math.round(n * 100) / 100);
+}
+function rowHoursWarning(row) {
+  const q = numOf(row.qty);
+  const h = numOf(row.hours);
+  if (h == null || h <= MAX_HOURS_EACH) return "";
+  const each = q && q > 1 ? h / q : null;
+  return "Check this: " + fmtNum(h) + " hours each? Hours is for one " + (row.kind === "equip" ? "machine" : "person") + "." +
+    (each && each <= MAX_HOURS_EACH ? " If " + fmtNum(q) + " " + (row.kind === "equip" ? "machines" : "guys") + " worked " + fmtNum(each) + " hours each, enter " + fmtNum(each) + "." : "");
+}
+function rowMathHtml(row) {
+  const q = numOf(row.qty);
+  const h = numOf(row.hours);
+  const warn = rowHoursWarning(row);
+  let line = "";
+  if (q != null && h != null) {
+    line = fmtNum(q) + " × " + fmtNum(h) + " hrs = " + fmtNum(q * h) + (row.kind === "equip" ? " equipment hours (not man-hours)" : " man-hours");
+  } else if (row.kind === "equip") {
+    line = "Equipment: not counted in man-hours";
+  }
+  return (line ? '<span class="mh-line">' + esc(line) + "</span>" : "") +
+    (warn ? '<span class="mh-warn">' + esc(warn) + "</span>" : "");
+}
+function hoursWarnings(r) {
+  const out = [];
+  (r.manpower || []).forEach((row) => {
+    if (String(row.className || "").trim() && rowHoursWarning(row)) out.push(row.className.trim() + " (" + fmtNum(numOf(row.hours)) + " hrs each)");
+  });
+  (r.subsYN === "yes" ? r.subcontractors || [] : []).forEach((sub) => (sub.crew || []).forEach((row) => {
+    if (String(row.className || "").trim() && rowHoursWarning(row)) out.push((sub.description || "Subcontractor") + ": " + row.className.trim() + " (" + fmtNum(numOf(row.hours)) + " hrs each)");
+  }));
+  return out;
+}
+function setKindButtons(container, kind) {
+  if (!container) return;
+  container.querySelectorAll(".kind button").forEach((b) => b.classList.toggle("on", b.getAttribute("data-v") === kind));
 }
 
 function normalizeRecent(list) {
@@ -1098,10 +1151,10 @@ function stepHtml(r) {
   if (step === 3) {
     const rec = normalizeRecent(store.settings.recentClasses).filter((c) => !PRESETS.some((p) => p.toLowerCase() === c.name.toLowerCase()));
     return '<div class="card"><h2>Manpower and equipment</h2>' +
-      '<p class="hint">Tap a class, or Other to write one in. Crew counts as man-hours. Equipment does not.</p>' +
+      '<p class="hint">Tap a class, or Other to write one in. Crew counts as man-hours. Equipment does not. Hours is for <b>one</b> person or machine: 6 laborers at 9 hours is QTY 6, Hours 9.</p>' +
       '<div class="chips">' +
       PRESETS.map((n) => '<button type="button" class="chip" data-preset="' + esc(n) + '" data-kind="' + inferKind(n) + '">' + esc(n) + "</button>").join("") +
-      rec.map((c) => '<button type="button" class="chip recent" data-preset="' + esc(c.name) + '" data-kind="' + (c.kind === "equip" ? "equip" : "crew") + '">' + esc(c.name) + "</button>").join("") +
+      rec.map((c) => '<button type="button" class="chip recent" data-preset="' + esc(c.name) + '" data-kind="' + (c.kind === "equip" || inferKind(c.name) === "equip" ? "equip" : "crew") + '">' + esc(c.name) + "</button>").join("") +
       '<button type="button" class="chip other" data-act="other">Other</button></div>' +
       r.manpower.map((row) => '<div class="item"><div class="item-top"><span class="muted">Class / equipment</span>' +
         '<button class="btn btn-danger" style="width:auto;margin:0;padding:6px 10px;font-size:12px" data-rm="manpower" data-id="' + row.id + '">Remove</button></div>' +
@@ -1109,9 +1162,11 @@ function stepHtml(r) {
         kindToggle(row) +
         splitRow(
           field("QTY", '<input inputmode="decimal" data-row="manpower" data-id="' + row.id + '" data-f="qty" value="' + esc(row.qty) + '" />'),
-          field("Hours", '<input inputmode="decimal" data-row="manpower" data-id="' + row.id + '" data-f="hours" value="' + esc(row.hours) + '" />')
+          field("Hours (each)", '<input inputmode="decimal" data-row="manpower" data-id="' + row.id + '" data-f="hours" value="' + esc(row.hours) + '" />')
         ) +
+        '<p class="mh" data-mh="' + row.id + '">' + rowMathHtml(row) + "</p>" +
         "</div></div>").join("") +
+      '<p class="mh-total" id="mh-total">' + manTotalText(r) + "</p>" +
       '<button class="btn btn-ghost" data-add="manpower">Add another class / equipment</button></div>' +
       subsCard(r);
   }
@@ -1145,7 +1200,10 @@ function stepHtml(r) {
         (purgedNote ? "" : '<p class="empty">No photos yet.</p>')) +
       "</div>";
   }
-  return '<div class="card"><h2>Sign and send</h2>' +
+  const hw = hoursWarnings(r);
+  return (hw.length ? '<div class="card warn-card"><h2>Check the hours</h2><p class="hint">Hours is for one person or machine, and the report multiplies it by QTY. These look like totals:</p><ul>' +
+      hw.map((x) => "<li>" + esc(x) + "</li>").join("") + '</ul><button type="button" class="btn btn-outline" data-act="gocrew">Fix on the Crew step</button></div>' : "") +
+    '<div class="card"><h2>Sign and send</h2>' +
     field("Print name", input("printName", r.printName, 'placeholder="Your name"')) +
     field("PDF file name", '<input data-k="pdfTitle" value="' + esc(r.pdfTitle || autoTitle(r)) + '" placeholder="25125- 260913 Matt" />') +
     '<p class="hint">Office format is project- YYMMDD firstname, like 25125- 260913 Matt. Edit if you need Matt instead of Matthew.</p>' +
@@ -1368,8 +1426,8 @@ function subsCard(r) {
         subKindToggle(sub.id, row) +
         splitRow(
           field("QTY", '<input inputmode="decimal" data-subrow="' + sub.id + '" data-id="' + row.id + '" data-f="qty" value="' + esc(row.qty) + '" />'),
-          field("Hours", '<input inputmode="decimal" data-subrow="' + sub.id + '" data-id="' + row.id + '" data-f="hours" value="' + esc(row.hours) + '" />')
-        ) + "</div>").join("") +
+          field("Hours (each)", '<input inputmode="decimal" data-subrow="' + sub.id + '" data-id="' + row.id + '" data-f="hours" value="' + esc(row.hours) + '" />')
+        ) + '<p class="mh" data-mh="' + row.id + '">' + rowMathHtml(row) + "</p>" + "</div>").join("") +
       '<button class="btn btn-ghost" data-subadd="' + sub.id + '">Add crew or equipment</button></div>').join("") +
       '<button class="btn btn-outline" data-add="subcontractors">Add another subcontractor</button>';
   }
@@ -1549,9 +1607,16 @@ function bind() {
     const id = el.getAttribute("data-id");
     const f = el.getAttribute("data-f");
     const r = active();
-    r[key] = r[key].map((row) => row.id === id ? { ...row, [f]: el.value } : row);
+    r[key] = r[key].map((row) => {
+      if (row.id !== id) return row;
+      const next = { ...row, [f]: el.value };
+      // A typed-in class picks Crew or Equipment by itself until someone taps the buttons.
+      if (key === "manpower" && f === "className" && !row.kindSet) next.kind = inferKind(el.value);
+      return next;
+    });
     if (key === "summaryLines") syncSummary(r);
     patch({});
+    if (key === "manpower") refreshManMath(r, id, el);
   }));
   document.querySelectorAll('[data-row="summaryLines"]').forEach((el) => el.addEventListener("keydown", (e) => {
     if (e.key !== "Enter") return;
@@ -1635,8 +1700,14 @@ function bind() {
     if (!sub) return;
     const id = el.getAttribute("data-id");
     const f = el.getAttribute("data-f");
-    sub.crew = sub.crew.map((row) => row.id === id ? { ...row, [f]: el.value } : row);
+    sub.crew = sub.crew.map((row) => {
+      if (row.id !== id) return row;
+      const next = { ...row, [f]: el.value };
+      if (f === "className" && !row.kindSet) next.kind = inferKind(el.value);
+      return next;
+    });
     patch({});
+    refreshManMath(r, id, el, sub.crew);
   }));
   document.querySelectorAll("[data-subkind]").forEach((b) => b.addEventListener("click", () => {
     const parts = b.getAttribute("data-subkind").split("|");
@@ -1644,7 +1715,7 @@ function bind() {
     const sub = r.subcontractors.find((x) => x.id === parts[0]);
     if (!sub) return;
     const kind = b.getAttribute("data-v") === "equip" ? "equip" : "crew";
-    sub.crew = sub.crew.map((row) => row.id === parts[1] ? { ...row, kind: kind } : row);
+    sub.crew = sub.crew.map((row) => row.id === parts[1] ? { ...row, kind: kind, kindSet: true } : row);
     save();
     render();
   }));
@@ -1701,7 +1772,7 @@ function bind() {
     const id = b.getAttribute("data-kindrow");
     const kind = b.getAttribute("data-v") === "equip" ? "equip" : "crew";
     const r = active();
-    r.manpower = r.manpower.map((row) => row.id === id ? { ...row, kind: kind } : row);
+    r.manpower = r.manpower.map((row) => row.id === id ? { ...row, kind: kind, kindSet: true } : row);
     save();
     render();
   }));
@@ -1831,6 +1902,7 @@ function onAct(e) {
     render();
   }
   if (act === "other") addWriteIn();
+  if (act === "gocrew") { step = 3; render(); window.scrollTo(0, 0); }
   if (act === "photo") { const el = document.getElementById("photoFile"); if (el) el.click(); }
   if (act === "library") { const el = document.getElementById("libraryFile"); if (el) el.click(); }
   if (act === "clearsig") {
@@ -2693,6 +2765,25 @@ function hoursOf(rows, kind) {
 
 function manHours(rows) {
   return hoursOf(rows, "crew");
+}
+
+function manTotalText(r) {
+  const named = (r.manpower || []).filter((x) => String(x.className || "").trim());
+  return "Total man-hours (employees): <b>" + esc(fmtNum(manHours(named))) + "</b>";
+}
+
+// Update the "6 × 9 = 54 man-hours" line, the Crew/Equipment buttons and the total while typing,
+// without redrawing the page (so the keyboard stays up).
+function refreshManMath(r, id, el, rows) {
+  const list = rows || r.manpower || [];
+  const row = list.find((x) => x.id === id);
+  if (!row) return;
+  const box = el.closest(".item, .subcrew");
+  const mh = box ? box.querySelector('[data-mh="' + id + '"]') : null;
+  if (mh) mh.innerHTML = rowMathHtml(row);
+  setKindButtons(box, row.kind === "equip" ? "equip" : "crew");
+  const tot = document.getElementById("mh-total");
+  if (tot) tot.innerHTML = manTotalText(r);
 }
 
 function reportText(r) {

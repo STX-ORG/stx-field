@@ -1,4 +1,4 @@
-const CACHE = "stx-field-daily-v5";
+const CACHE = "stx-field-daily-v6";
 const ASSETS = [
   "./",
   "./index.html",

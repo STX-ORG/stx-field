@@ -161,6 +161,14 @@
     .kind { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0 2px; }
     .kind button { border: 1.5px solid var(--line); background: var(--card); border-radius: 8px; padding: 8px; font-size: 14px; font-weight: 700; color: var(--ink); }
     .kind button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+    .mh { margin: 6px 0 0; font-size: 13px; line-height: 1.4; color: var(--muted); }
+    .mh:empty { display: none; }
+    .mh-line { display: block; }
+    .mh-warn { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 8px; background: #fdecea; color: #9b1c1c; font-weight: 700; }
+    .mh-total { margin: 10px 0 4px; font-size: 15px; }
+    .warn-card { border: 2px solid #9b1c1c; }
+    .warn-card h2 { color: #9b1c1c; }
+    .warn-card ul { margin: 0 0 10px; padding-left: 20px; }
     .nav { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .nav .share-btn { grid-column: 1 / -1; }
     .pdf-preview { position: fixed; inset: 0; z-index: 40; background: #1a1408; display: flex; flex-direction: column; }
