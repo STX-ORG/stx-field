@@ -32,6 +32,20 @@ function reportSaveError(error: unknown) {
   onSaveError?.(persistSaveMessage(error));
 }
 
+// iPhone Safari can drop the database connection while the app is in the background
+// (for example while the camera or photo picker is open). A dropped connection makes every
+// later save fail, so forget it and open a fresh one, and retry a failed step once.
+function forgetDb(db?: IDBDatabase) {
+  if (db) {
+    try {
+      db.close();
+    } catch {
+      /* already closed */
+    }
+  }
+  dbPromise = null;
+}
+
 function openDb() {
   if (!dbPromise) {
     dbPromise = new Promise((resolve, reject) => {
@@ -39,53 +53,91 @@ function openDb() {
         reject(new Error("IndexedDB is not available"));
         return;
       }
-      const req = indexedDB.open(DB_NAME, 1);
+      let req: IDBOpenDBRequest;
+      try {
+        req = indexedDB.open(DB_NAME, 1);
+      } catch (error) {
+        dbPromise = null;
+        reject(error instanceof Error ? error : new Error("IndexedDB open failed"));
+        return;
+      }
       req.onupgradeneeded = () => {
         const db = req.result;
         if (!db.objectStoreNames.contains(STORE)) db.createObjectStore(STORE);
       };
-      req.onsuccess = () => resolve(req.result);
+      req.onsuccess = () => {
+        const db = req.result;
+        db.onclose = () => forgetDb();
+        db.onversionchange = () => forgetDb(db);
+        resolve(db);
+      };
       req.onerror = () => {
         dbPromise = null;
         reject(req.error ?? new Error("IndexedDB open failed"));
+      };
+      req.onblocked = () => {
+        dbPromise = null;
+        reject(new Error("IndexedDB is busy (another tab has it open)"));
       };
     });
   }
   return dbPromise;
 }
 
+// Safari sometimes fails a step with no error object at all; give it a real one.
+function asError(error: DOMException | null | undefined, what: string): Error {
+  return error ?? new Error(`${what} failed (phone storage closed)`);
+}
+
+function withDb<T>(what: string, run: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const attempt = () =>
+    openDb().then((db) =>
+      run(db).catch((error) => {
+        forgetDb(db);
+        throw error;
+      }),
+    );
+  return attempt().catch(() => attempt()).catch((error) => {
+    throw error instanceof Error ? error : new Error(`${what} failed`);
+  });
+}
+
 function idbGet(key: string) {
-  return openDb().then(
+  return withDb(
+    "Reading saved packets",
     (db) =>
       new Promise<unknown>((resolve, reject) => {
         const req = db.transaction(STORE, "readonly").objectStore(STORE).get(key);
         req.onsuccess = () => resolve(req.result ?? null);
-        req.onerror = () => reject(req.error);
+        req.onerror = () => reject(asError(req.error, "Reading saved packets"));
       }),
   );
 }
 
 function idbSet(key: string, value: unknown) {
-  return openDb().then(
+  return withDb(
+    "Saving",
     (db) =>
       new Promise<void>((resolve, reject) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).put(value, key);
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
-        tx.onabort = () => reject(tx.error);
+        tx.onerror = () => reject(asError(tx.error, "Saving"));
+        tx.onabort = () => reject(asError(tx.error, "Saving"));
       }),
   );
 }
 
 function idbDel(key: string) {
-  return openDb().then(
+  return withDb(
+    "Deleting",
     (db) =>
       new Promise<void>((resolve, reject) => {
         const tx = db.transaction(STORE, "readwrite");
         tx.objectStore(STORE).delete(key);
         tx.oncomplete = () => resolve();
-        tx.onerror = () => reject(tx.error);
+        tx.onerror = () => reject(asError(tx.error, "Deleting"));
+        tx.onabort = () => reject(asError(tx.error, "Deleting"));
       }),
   );
 }
@@ -158,7 +210,8 @@ export const visaIdbStorage: PersistStorage<PersistedVisa> = {
           persistSaveMessage(error) + " Saved a backup in the small phone store — delete old weeks.",
         );
       } catch {
-        throw error;
+        // Never throw from here: nothing would catch it and the app would show an error card.
+        // The red "Could not save" bar from reportSaveError above tells the user instead.
       }
     }
   },

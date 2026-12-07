@@ -171,7 +171,9 @@ export const useVisaStore = create<Store>()(
 );
 
 onVisaSaveError((message) => {
-  useVisaStore.setState({ saveError: message });
+  // Only change the message when it really changes. Every change is saved again, so setting
+  // the same message after each save kept the phone saving in a loop (thousands a second).
+  if (useVisaStore.getState().saveError !== message) useVisaStore.setState({ saveError: message });
 });
 
 export function useReport(id: string | undefined) {

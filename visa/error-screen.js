@@ -41,6 +41,7 @@
   }, true);
   window.addEventListener("unhandledrejection", function (e) {
     var r = e.reason;
+    if (r == null || r === "") { show("A step failed with no details (" + (e.type || "rejection") + ")"); return; }
     show(r && (r.message || r.name) ? (r.name ? r.name + ": " : "") + r.message : r);
   });
   // A crash that empties the app leaves a blank page: catch that too.

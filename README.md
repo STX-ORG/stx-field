@@ -26,7 +26,7 @@ Inside each app, a **house button** in the top bar goes back to the STX Field ho
 ## These are copies
 The apps in this repo are **copies** of `stx-tool-trailer-inspection`, `stx-daily-summary`,
 `stx-visa-packet` and `stx-material-transfer`, last brought up to date on Dec 5, 2026 (Daily Report
-Version 25, Tool Trailer with the signature options, Visa 24, Material Transfer as of Sep 25, 2026).
+Version 25, Tool Trailer with the signature options, Visa 25, Material Transfer as of Sep 25, 2026).
 Crews are moving to STX Field, so **make future changes here**; the originals stay up only so old icons
 keep working long enough to back up their data.
 
