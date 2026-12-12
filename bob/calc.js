@@ -1,0 +1,575 @@
+// STX Field "Building With Bob": calculators (and later field info). Every calculator is a definition: fields(v) lists the inputs (it can depend on the
+// current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
+// Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
+"use strict";
+const CALC_VERSION = "1";
+
+// ---------- numbers ----------
+function parseNum(s) {
+  if (s == null) return NaN;
+  s = String(s).trim().replace(/,/g, "").replace(/[″"]/g, "");
+  if (!s) return NaN;
+  let m = s.match(/^(-?\d+(?:\.\d+)?)\s+(\d+)\s*\/\s*(\d+)$/);           // 19 1/2
+  if (m) { const w = +m[1], f = +m[2] / +m[3]; return w < 0 ? w - f : w + f; }
+  m = s.match(/^(-?\d+)\s*\/\s*(\d+)$/);                                   // 3/4
+  if (m) return +m[1] / +m[2];
+  return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? +s : NaN;
+}
+const ok = (...xs) => xs.every((x) => Number.isFinite(x));
+function fmt(n, d = 2) {
+  if (!Number.isFinite(n)) return "—";
+  return n.toLocaleString("en-US", { maximumFractionDigits: d, minimumFractionDigits: 0 });
+}
+const fmtInt = (n) => fmt(Math.round(n), 0);
+// inches to the nearest 1/16, e.g. 6 3/8"
+function fracIn(inches, den = 16) {
+  if (!Number.isFinite(inches)) return "—";
+  const neg = inches < 0; let x = Math.abs(inches);
+  let whole = Math.floor(x), num = Math.round((x - whole) * den);
+  if (num === den) { whole += 1; num = 0; }
+  let d = den; while (num && num % 2 === 0 && d > 1) { num /= 2; d /= 2; }
+  return (neg ? "-" : "") + (num ? (whole ? whole + " " : "") + num + "/" + d : String(whole)) + '"';
+}
+// decimal feet to 12' 6 3/8"
+function ftIn(ft) {
+  if (!Number.isFinite(ft)) return "—";
+  const neg = ft < 0; let tot = Math.round(Math.abs(ft) * 12 * 16) / 16;
+  const f = Math.floor(tot / 12), i = tot - f * 12;
+  return (neg ? "-" : "") + f + "' " + fracIn(i);
+}
+const DEG = Math.PI / 180;
+function dms(deg) { // 2.5 -> 2° 30'
+  if (!Number.isFinite(deg)) return "—";
+  let d = Math.floor(deg), m = Math.round((deg - d) * 60);
+  if (m === 60) { d += 1; m = 0; }
+  return d + "° " + String(m).padStart(2, "0") + "'";
+}
+
+// ---------- shared tables ----------
+// STX Table 3: Expansion Required for Jointed Rail (shims per 39-foot rail). Same table as the Daily Report.
+const RAIL_GAPS = [
+  { range: "Below 6°F", max: 5, gap: '5/16" in each joint' },
+  { range: "6–25°F", max: 25, gap: '1/4" in each joint' },
+  { range: "26–45°F", max: 45, gap: '3/16" in each joint' },
+  { range: "46–65°F", max: 65, gap: '1/8" in each joint' },
+  { range: "66–85°F", max: 85, gap: '1/16" in each joint' },
+  { range: "Over 85°F", max: Infinity, gap: "No shims necessary" },
+];
+// Typical tons per cubic yard (loose, in the truck). Suppliers' numbers vary; use theirs when you have it.
+const MATERIALS = [
+  ["ballast", "Ballast / crushed stone", 1.4],
+  ["57", "#57 stone", 1.4],
+  ["abc", "Crusher run (ABC)", 1.5],
+  ["gravel", "Gravel", 1.4],
+  ["sand", "Sand", 1.35],
+  ["fill", "Fill dirt", 1.2],
+  ["topsoil", "Topsoil", 1.0],
+  ["asphalt", "Asphalt (hot mix)", 2.0],
+  ["custom", "Other (enter tons per yard)", null],
+];
+const UNITS = {
+  length: { name: "Length", units: [["in", "inches", 1 / 12], ["ft", "feet", 1], ["yd", "yards", 3], ["mi", "miles", 5280],
+    ["mm", "millimeters", 1 / 304.8], ["cm", "centimeters", 1 / 30.48], ["m", "meters", 1 / 0.3048], ["km", "kilometers", 1000 / 0.3048]] },
+  weight: { name: "Weight", units: [["lb", "pounds", 1], ["ton", "tons (US, 2,000 lb)", 2000], ["t", "metric tons", 2204.62262],
+    ["lt", "long tons (2,240 lb)", 2240], ["kg", "kilograms", 2.20462262], ["oz", "ounces", 1 / 16]] },
+  volume: { name: "Volume", units: [["cy", "cubic yards", 27], ["cf", "cubic feet", 1], ["ci", "cubic inches", 1 / 1728],
+    ["gal", "gallons (US)", 0.133680556], ["l", "liters", 0.0353146667], ["m3", "cubic meters", 35.3146667]] },
+  area: { name: "Area", units: [["sf", "square feet", 1], ["sy", "square yards", 9], ["ac", "acres", 43560], ["si", "square inches", 1 / 144],
+    ["m2", "square meters", 10.7639104], ["ha", "hectares", 107639.104]] },
+  temp: { name: "Temperature", units: [["f", "°F"], ["c", "°C"]] },
+  speed: { name: "Speed", units: [["mph", "miles per hour", 1], ["kmh", "km per hour", 0.621371192], ["fps", "feet per second", 0.681818182]] },
+  pressure: { name: "Pressure", units: [["psi", "psi", 1], ["bar", "bar", 14.5037738], ["kpa", "kPa", 0.145037738]] },
+};
+
+const CONVERT_DEFAULTS = { length: ["ft", "m"], weight: ["lb", "ton"], volume: ["cy", "cf"], area: ["sf", "ac"],
+  temp: ["f", "c"], speed: ["mph", "kmh"], pressure: ["psi", "bar"] };
+
+// ---------- calculators ----------
+const opt = (pairs) => pairs.map((p) => (Array.isArray(p) ? p : [String(p), String(p)]));
+const CALCS = [
+  {
+    id: "ties", group: "track", title: "Ties & hardware", sub: "Ties for a length of track, plates, spikes, anchors",
+    intro: "Ties for a stretch of track at a set spacing, and the hardware that goes with them.",
+    fields: () => [
+      { k: "len", label: "Track length", unit: "ft", def: "1000" },
+      { k: "sp", label: "Tie spacing", unit: "in", def: "19.5" },
+      { k: "spt", label: "Spikes per tie", type: "select", def: "4", opts: opt([["4", "4 (2 per plate)"], ["6", "6 (3 per plate)"], ["8", "8 (4 per plate)"]]) },
+      { k: "ap", label: "Anchor pattern", type: "select", def: "2", opts: opt([["1", "Every tie"], ["2", "Every other tie"], ["3", "Every 3rd tie"], ["0", "No anchors"]]) },
+      { k: "apt", label: "Anchors per anchored tie", type: "select", def: "4", opts: opt([["4", "4 (box anchored)"], ["2", "2"]]), wide: true },
+    ],
+    compute(v) {
+      const L = parseNum(v.len), s = parseNum(v.sp), spt = +v.spt, ap = +v.ap, apt = +v.apt;
+      if (!ok(L, s) || L <= 0 || s <= 0) return null;
+      const ties = Math.ceil((L * 12) / s);
+      const anchored = ap ? Math.ceil(ties / ap) : 0;
+      return {
+        lab: "Ties needed", big: fmtInt(ties), unit: "ties",
+        rows: [
+          ["Tie plates (2 per tie)", fmtInt(ties * 2)],
+          ["Spikes", fmtInt(ties * spt)],
+          ["Anchored ties", fmtInt(anchored)],
+          ["Rail anchors", fmtInt(anchored * apt)],
+          ["Ties per 39' rail", fmt((39 * 12) / s, 1)],
+          ["Ties per mile", fmtInt(Math.ceil(63360 / s))],
+        ],
+        warn: s > 24 ? "Spacing over 24\" is wider than most railroads allow. Check the spec." : "",
+      };
+    },
+  },
+  {
+    id: "ballast", group: "track", title: "Ballast", sub: "Tons and cubic yards for a ballast section or a surfacing raise",
+    intro: "Full section: ballast under and between the ties out to the shoulders. Surfacing: stone to raise track that's already there.",
+    modes: [["section", "Full section"], ["raise", "Surfacing raise"]],
+    fields: (v) => v.mode === "raise" ? [
+      { k: "len", label: "Track length", unit: "ft", def: "1000" },
+      { k: "lift", label: "Raise", unit: "in", def: "2" },
+      { k: "tl", label: "Tie length", type: "select", def: "8.5", opts: opt([["8.5", "8' 6\""], ["9", "9' 0\""], ["10", "10' (switch)"]]) },
+      { k: "sh", label: "Shoulder each side", unit: "in", def: "12" },
+      { k: "den", label: "Ballast weight", unit: "tons/yd³", def: "1.4", wide: true },
+    ] : [
+      { k: "len", label: "Track length", unit: "ft", def: "1000" },
+      { k: "dep", label: "Depth under tie", unit: "in", def: "12" },
+      { k: "tl", label: "Tie length", type: "select", def: "8.5", opts: opt([["8.5", "8' 6\""], ["9", "9' 0\""], ["10", "10' (switch)"]]) },
+      { k: "sh", label: "Shoulder each side", unit: "in", def: "12" },
+      { k: "th", label: "Tie thickness", unit: "in", def: "7" },
+      { k: "tw", label: "Tie width", unit: "in", def: "9" },
+      { k: "sp", label: "Tie spacing", unit: "in", def: "19.5" },
+      { k: "sl", label: "Side slope (H:1)", unit: ":1", def: "2" },
+      { k: "den", label: "Ballast weight", unit: "tons/yd³", def: "1.4", wide: true },
+    ],
+    compute(v) {
+      const L = parseNum(v.len), tl = parseNum(v.tl), sh = parseNum(v.sh) / 12, den = parseNum(v.den);
+      if (!ok(L, tl, sh, den) || L <= 0 || den <= 0) return null;
+      let cfPerFt;
+      if (v.mode === "raise") {
+        const lift = parseNum(v.lift) / 12; if (!ok(lift) || lift <= 0) return null;
+        cfPerFt = lift * (tl + 2 * sh);
+      } else {
+        const dep = parseNum(v.dep) / 12, th = parseNum(v.th) / 12, tw = parseNum(v.tw) / 12, sp = parseNum(v.sp) / 12, sl = parseNum(v.sl);
+        if (!ok(dep, th, tw, sp, sl) || sp <= 0) return null;
+        const H = dep + th, top = tl + 2 * sh, bottom = top + 2 * sl * H;
+        const tieVol = (tl * tw * th) / sp;               // cubic feet of tie per foot of track
+        cfPerFt = ((top + bottom) / 2) * H - tieVol;
+      }
+      const cy = (cfPerFt * L) / 27, tons = cy * den;
+      return {
+        lab: "Ballast", big: fmtInt(tons), unit: "tons",
+        rows: [
+          ["Cubic yards", fmtInt(cy)],
+          ["Tons per track foot", fmt(tons / L, 2)],
+          ["Tons per mile at this section", fmtInt((tons / L) * 5280)],
+          ["100-ton hopper cars", fmt(tons / 100, 1)],
+        ],
+        note: v.mode === "raise" ? "Raise estimate covers the tie length plus shoulders. Add for waste and settling." :
+          "Ballast to top of tie with full cribs, sloped shoulders. Add for waste and settling. 1.4 tons per yard is typical for granite ballast; use your supplier's number when you have it.",
+      };
+    },
+  },
+  {
+    id: "rail", group: "track", title: "Rail weight & sticks", sub: "Tons of rail, sticks, joint bars and bolts",
+    intro: "Rail for a length of track: weight, how many sticks, and the joint hardware for jointed rail.",
+    fields: () => [
+      { k: "len", label: "Track length", unit: "ft", def: "1000" },
+      { k: "wt", label: "Rail weight", unit: "lb/yd", def: "136" },
+      { k: "rails", label: "Rails", type: "select", def: "2", opts: opt([["2", "Both rails (track)"], ["1", "One rail"]]) },
+      { k: "stick", label: "Stick length", unit: "ft", def: "39" },
+      { k: "bolts", label: "Bolts per joint", type: "select", def: "6", opts: opt([["6", "6-hole bars"], ["4", "4-hole bars"]]), wide: true },
+    ],
+    compute(v) {
+      const L = parseNum(v.len), wt = parseNum(v.wt), rails = +v.rails, stick = parseNum(v.stick), bolts = +v.bolts;
+      if (!ok(L, wt, stick) || L <= 0 || wt <= 0 || stick <= 0) return null;
+      const railFt = L * rails, lbs = (wt / 3) * railFt;
+      const sticks = Math.ceil(railFt / stick);
+      return {
+        lab: "Rail weight", big: fmt(lbs / 2000, 1), unit: "tons",
+        rows: [
+          ["Pounds", fmtInt(lbs)],
+          ["Rail feet", fmtInt(railFt)],
+          ["Sticks of " + fmt(stick, 1) + "'", fmtInt(sticks)],
+          ["One stick weighs", fmtInt((wt / 3) * stick) + " lb"],
+          ["Joints (one per stick)", fmtInt(sticks)],
+          ["Joint bars (2 per joint)", fmtInt(sticks * 2)],
+          ["Track bolts", fmtInt(sticks * bolts)],
+        ],
+        note: "Joints count one per stick, as if each stick bolts to the one before it. Welded (CWR) strings don't need bars except at the ends.",
+      };
+    },
+  },
+  {
+    id: "railtemp", group: "track", title: "Rail temperature", sub: "Joint gaps for jointed rail, CWR length change",
+    intro: "Jointed rail: the gap to leave at each joint for today's rail temperature. CWR: how much a string grows or shrinks between two temperatures.",
+    modes: [["gap", "Joint gaps"], ["cwr", "CWR length change"]],
+    fields: (v) => v.mode === "cwr" ? [
+      { k: "len", label: "String length", unit: "ft", def: "1440" },
+      { k: "rt", label: "Rail temp now", unit: "°F", def: "70" },
+      { k: "nt", label: "Target neutral temp", unit: "°F", def: "95", wide: true },
+    ] : [
+      { k: "rt", label: "Rail temp (thermometer on the rail)", unit: "°F", def: "70", wide: true },
+    ],
+    compute(v) {
+      if (v.mode === "cwr") {
+        const L = parseNum(v.len), rt = parseNum(v.rt), nt = parseNum(v.nt);
+        if (!ok(L, rt, nt) || L <= 0) return null;
+        const dT = nt - rt, dL = 0.0000065 * L * 12 * Math.abs(dT);
+        const rows = [["Temperature difference", fmt(Math.abs(dT), 1) + "°F"], ["Length change", fmt(dL, 2) + '"  (' + fracIn(dL) + ")"]];
+        let note;
+        if (dT > 0) note = "Rail is below the target. To anchor it as if it were at " + fmt(nt, 0) + "°F, cut out " + fracIn(dL) + " and pull the gap closed before anchoring.";
+        else if (dT < 0) note = "Rail is above the target. It's " + fracIn(dL) + " longer than it would be at " + fmt(nt, 0) + "°F. Check your railroad's allowed laying range before anchoring.";
+        else note = "Rail is at the target temperature.";
+        return { lab: "Length change", big: fracIn(dL), unit: "", rows, note: note + " Uses 0.0000065 in/in/°F for steel rail. Follow your railroad's CWR plan and its target (PRLT) range." };
+      }
+      const rt = parseNum(v.rt); if (!ok(rt)) return null;
+      const hit = RAIL_GAPS.find((g) => rt <= g.max);
+      return {
+        lab: "Gap at " + fmt(rt, 0) + "°F", big: hit.gap, unit: "",
+        ref: '<table class="ref"><tr><th>Rail temp</th><th>Gap</th></tr>' + RAIL_GAPS.map((g) =>
+          '<tr class="' + (g === hit ? "hit" : "") + '"><td>' + g.range + "</td><td>" + g.gap + "</td></tr>").join("") + "</table>",
+        note: "STX Table 3: Expansion Required for Jointed Rail (shims per 39-foot rail), the same table as the Daily Report.",
+      };
+    },
+  },
+  {
+    id: "curve", group: "track", title: "Curves", sub: "Degree of curve, radius, string-line mid-ordinate",
+    intro: "Railroad (chord) definition: degree of curve is the angle on a 100-foot chord. On a 62-foot string line, each inch of mid-ordinate is about 1 degree.",
+    modes: [["deg", "I know the degree"], ["mo", "Measured mid-ordinate"], ["rad", "I know the radius"]],
+    fields: (v) => v.mode === "mo" ? [
+      { k: "mo", label: "Mid-ordinate", unit: "in", def: "2" },
+      { k: "ch", label: "String (chord) length", type: "select", def: "62", opts: opt([["62", "62 ft"], ["31", "31 ft"], ["100", "100 ft"]]) },
+    ] : v.mode === "rad" ? [
+      { k: "r", label: "Radius", unit: "ft", def: "2865", wide: true },
+    ] : [
+      { k: "d", label: "Degree of curve", unit: "°", def: "2", wide: true },
+    ],
+    compute(v) {
+      let R;
+      if (v.mode === "mo") {
+        const M = parseNum(v.mo) / 12, C = parseNum(v.ch); if (!ok(M, C) || M <= 0) return null;
+        R = ((C / 2) ** 2 + M * M) / (2 * M);
+      } else if (v.mode === "rad") {
+        R = parseNum(v.r); if (!ok(R)) return null;
+      } else {
+        const D = parseNum(v.d); if (!ok(D) || D <= 0 || D >= 180) return null;
+        R = 50 / Math.sin((D / 2) * DEG);
+      }
+      if (!(R > 50)) return { lab: "Curve", big: "—", unit: "", warn: "That's sharper than a railroad curve can be (radius under 50 ft)." };
+      const D = 2 * Math.asin(50 / R) / DEG;
+      const mo = (c) => (R - Math.sqrt(R * R - (c / 2) ** 2)) * 12;
+      return {
+        lab: "Degree of curve", big: fmt(D, 2) + "°", unit: "",
+        rows: [
+          ["Degrees & minutes", dms(D)],
+          ["Radius", fmt(R, 1) + " ft"],
+          ["Mid-ordinate, 62' string", fmt(mo(62), 2) + '"  (' + fracIn(mo(62)) + ")"],
+          ["Mid-ordinate, 31' string", fmt(mo(31), 2) + '"  (' + fracIn(mo(31)) + ")"],
+          ["Mid-ordinate, 100' chord", fmt(mo(100), 2) + '"'],
+        ],
+      };
+    },
+  },
+  {
+    id: "superel", group: "track", title: "Superelevation & speed", sub: "Elevation for a speed, max speed for a curve",
+    intro: "Uses the FRA formula (49 CFR 213.57): V = √((Ea + Eu) ÷ 0.0007D), with Ea the actual elevation and Eu the unbalance.",
+    modes: [["elev", "Elevation for a speed"], ["speed", "Max speed for a curve"]],
+    fields: (v) => v.mode === "speed" ? [
+      { k: "d", label: "Degree of curve", unit: "°", def: "2" },
+      { k: "ea", label: "Actual elevation", unit: "in", def: "2" },
+      { k: "eu", label: "Unbalance allowed", type: "select", def: "3", opts: opt([["3", "3 in (standard)"], ["4", "4 in (approved equipment)"], ["5", "5 in"], ["6", "6 in"]]), wide: true },
+    ] : [
+      { k: "d", label: "Degree of curve", unit: "°", def: "2" },
+      { k: "v", label: "Speed", unit: "mph", def: "40" },
+      { k: "eu", label: "Unbalance allowed", type: "select", def: "3", opts: opt([["3", "3 in (standard)"], ["4", "4 in (approved equipment)"], ["5", "5 in"], ["6", "6 in"]]), wide: true },
+    ],
+    compute(v) {
+      const D = parseNum(v.d), eu = parseNum(v.eu);
+      if (!ok(D, eu) || D <= 0) return null;
+      if (v.mode === "speed") {
+        const ea = parseNum(v.ea); if (!ok(ea) || ea < 0) return null;
+        const V = Math.sqrt((ea + eu) / (0.0007 * D));
+        return {
+          lab: "Max speed", big: fmt(Math.floor(V), 0), unit: "mph",
+          rows: [["Exact", fmt(V, 1) + " mph"], ["Balanced speed (no unbalance)", fmt(Math.sqrt(ea / (0.0007 * D)), 1) + " mph"]],
+          note: "The timetable speed and your railroad's rules govern. More than 3 in of unbalance needs approved equipment.",
+          warn: ea > 6 ? "FRA allows at most 8 in of elevation on Class 1–2 track and 7 in on Class 3–5. Most railroads set a lower limit." : "",
+        };
+      }
+      const V = parseNum(v.v); if (!ok(V) || V <= 0) return null;
+      const eq = 0.0007 * D * V * V, need = Math.max(0, eq - eu);
+      return {
+        lab: "Equilibrium elevation", big: fmt(eq, 2), unit: "in",
+        rows: [["Fraction", fracIn(eq)], ["Least elevation with " + fmt(eu, 0) + " in unbalance", fmt(need, 2) + " in  (" + fracIn(need) + ")"]],
+        warn: need > 6 ? "Needs more than 6 in of elevation. Lower the speed or check the curve." : "",
+        note: "Equilibrium is the elevation where the train rides balanced at that speed. Your railroad sets the actual elevation.",
+      };
+    },
+  },
+  {
+    id: "grade", group: "track", title: "Grade & elevation", sub: "Percent grade, rise, two elevations",
+    intro: "Percent grade is feet of rise per 100 feet. A 1% grade rises 1 foot in 100 feet.",
+    modes: [["rr", "Rise & run"], ["pr", "Grade & run"], ["el", "Two elevations"]],
+    fields: (v) => v.mode === "pr" ? [
+      { k: "g", label: "Grade", unit: "%", def: "1" },
+      { k: "run", label: "Distance (run)", unit: "ft", def: "500" },
+    ] : v.mode === "el" ? [
+      { k: "e1", label: "Elevation at start", unit: "ft", def: "100.00" },
+      { k: "e2", label: "Elevation at end", unit: "ft", def: "102.50" },
+      { k: "run", label: "Distance between", unit: "ft", def: "500", wide: true },
+    ] : [
+      { k: "rise", label: "Rise", unit: "ft", def: "2.5" },
+      { k: "run", label: "Run", unit: "ft", def: "500" },
+    ],
+    compute(v) {
+      const run = parseNum(v.run); if (!ok(run) || run <= 0) return null;
+      let rise;
+      if (v.mode === "pr") { const g = parseNum(v.g); if (!ok(g)) return null; rise = (g / 100) * run; }
+      else if (v.mode === "el") { const a = parseNum(v.e1), b = parseNum(v.e2); if (!ok(a, b)) return null; rise = b - a; }
+      else { rise = parseNum(v.rise); if (!ok(rise)) return null; }
+      const g = (rise / run) * 100;
+      const rows = [
+        ["Rise", fmt(rise, 3) + " ft  (" + ftIn(rise) + ")"],
+        ["Rise per 100 ft", fmt(g, 3) + " ft"],
+        ["Inches per foot", fmt((rise / run) * 12, 3) + '"'],
+        ["Ratio", rise === 0 ? "level" : "1 : " + fmt(Math.abs(run / rise), 1)],
+        ["Angle", fmt(Math.atan(rise / run) / DEG, 2) + "°"],
+      ];
+      return { lab: v.mode === "pr" ? "Rise" : "Grade", big: v.mode === "pr" ? fmt(rise, 3) : fmt(g, 3), unit: v.mode === "pr" ? "ft" : "%", rows,
+        warn: Math.abs(g) > 2.2 && v.mode !== "pr" ? "Steeper than about 2.2% is unusual on a main line. Double-check the numbers." : "" };
+    },
+  },
+  // ----- general -----
+  {
+    id: "convert", group: "general", title: "Unit conversions", sub: "Length, weight, volume, area, temperature, speed, pressure",
+    intro: "Pick what you're converting, type the number, and see it in every unit.",
+    fields: (v) => {
+      const cat = UNITS[v.cat] ? v.cat : "length", pair = CONVERT_DEFAULTS[cat];
+      const units = UNITS[cat].units.map((u) => [u[0], u[1]]);
+      return [
+        { k: "cat", label: "Converting", type: "select", def: "length", rerender: true, opts: Object.entries(UNITS).map(([k, c]) => [k, c.name]), wide: true },
+        { k: "val", label: "Amount", def: "1", wide: true },
+        { k: "from", label: "From", type: "select", def: pair[0], opts: units, resetOn: "cat" },
+        { k: "to", label: "To", type: "select", def: pair[1], opts: units, resetOn: "cat" },
+      ];
+    },
+    compute(v) {
+      const cat = UNITS[v.cat] ? v.cat : "length", U = UNITS[cat].units, x = parseNum(v.val);
+      const from = U.find((u) => u[0] === v.from) || U[0], to = U.find((u) => u[0] === v.to) || U[0];
+      if (!ok(x)) return null;
+      let vals;
+      if (cat === "temp") {
+        const f = from[0] === "f" ? x : x * 9 / 5 + 32;
+        vals = { f: f, c: (f - 32) * 5 / 9 };
+      } else {
+        const base = x * from[2]; vals = {};
+        U.forEach((u) => { vals[u[0]] = base / u[2]; });
+      }
+      const show = (n) => fmt(n, Math.abs(n) < 1 ? 6 : cat === "temp" ? 1 : 3);
+      return { lab: fmt(x, 6) + " " + from[1] + " =", big: show(vals[to[0]]), unit: to[1],
+        rows: U.filter((u) => u[0] !== from[0] && u[0] !== to[0]).map((u) => [u[1], show(vals[u[0]])]) };
+    },
+  },
+  {
+    id: "ftin", group: "general", title: "Feet & inches", sub: "Decimal feet ↔ feet, inches and 16ths",
+    intro: "Rod readings and plans come in decimal feet; tapes read feet and inches. Rounded to the nearest 1/16\".",
+    modes: [["dec", "Decimal feet → ft-in"], ["fi", "Ft-in → decimal"], ["in", "Inches → ft-in"]],
+    fields: (v) => v.mode === "fi" ? [
+      { k: "ft", label: "Feet", unit: "ft", def: "12" },
+      { k: "inch", label: "Inches", unit: "in", def: "6 3/8" },
+    ] : v.mode === "in" ? [
+      { k: "ins", label: "Inches", unit: "in", def: "150.375", wide: true },
+    ] : [
+      { k: "dft", label: "Decimal feet", unit: "ft", def: "12.53", wide: true },
+    ],
+    compute(v) {
+      let ft;
+      if (v.mode === "fi") { const a = parseNum(v.ft || "0"), b = parseNum(v.inch || "0"); if (!ok(a, b)) return null; ft = a + b / 12; }
+      else if (v.mode === "in") { const i = parseNum(v.ins); if (!ok(i)) return null; ft = i / 12; }
+      else { ft = parseNum(v.dft); if (!ok(ft)) return null; }
+      return {
+        lab: v.mode === "fi" ? "Decimal feet" : "Feet & inches", big: v.mode === "fi" ? fmt(ft, 4) : ftIn(ft), unit: v.mode === "fi" ? "ft" : "",
+        rows: [["Feet & inches", ftIn(ft)], ["Decimal feet", fmt(ft, 4)], ["Inches", fmt(ft * 12, 4)], ["Meters", fmt(ft * 0.3048, 4)]],
+      };
+    },
+  },
+  {
+    id: "concrete", group: "general", title: "Concrete", sub: "Yards for slabs, footings and round columns, bags",
+    intro: "Cubic yards of concrete, with extra for waste, and how many bags if you're mixing it yourself.",
+    modes: [["slab", "Slab / pad"], ["foot", "Footing / trench"], ["col", "Round column"]],
+    fields: (v) => (v.mode === "col" ? [
+      { k: "dia", label: "Diameter", unit: "in", def: "12" },
+      { k: "h", label: "Depth / height", unit: "ft", def: "4" },
+      { k: "n", label: "How many", def: "1" },
+    ] : v.mode === "foot" ? [
+      { k: "fl", label: "Length", unit: "ft", def: "20" },
+      { k: "fw", label: "Width", unit: "in", def: "16" },
+      { k: "fd", label: "Depth", unit: "in", def: "12" },
+    ] : [
+      { k: "l", label: "Length", unit: "ft", def: "10" },
+      { k: "w", label: "Width", unit: "ft", def: "10" },
+      { k: "t", label: "Thickness", unit: "in", def: "4" },
+    ]).concat([{ k: "waste", label: "Extra for waste", unit: "%", def: "10" }]),
+    compute(v) {
+      let cf;
+      if (v.mode === "col") { const d = parseNum(v.dia) / 12, h = parseNum(v.h), n = parseNum(v.n); if (!ok(d, h, n)) return null; cf = Math.PI * (d / 2) ** 2 * h * n; }
+      else if (v.mode === "foot") { const l = parseNum(v.fl), w = parseNum(v.fw) / 12, d = parseNum(v.fd) / 12; if (!ok(l, w, d)) return null; cf = l * w * d; }
+      else { const l = parseNum(v.l), w = parseNum(v.w), t = parseNum(v.t) / 12; if (!ok(l, w, t)) return null; cf = l * w * t; }
+      const waste = parseNum(v.waste); const k = 1 + (ok(waste) ? waste : 0) / 100;
+      if (!(cf > 0)) return null;
+      const cy = (cf / 27) * k;
+      return {
+        lab: "Concrete to order", big: fmt(cy, 2), unit: "yd³",
+        rows: [
+          ["Without waste", fmt(cf / 27, 2) + " yd³"],
+          ["Cubic feet (with waste)", fmt(cf * k, 1)],
+          ["80-lb bags (0.60 ft³ each)", fmtInt(Math.ceil((cf * k) / 0.6))],
+          ["60-lb bags (0.45 ft³ each)", fmtInt(Math.ceil((cf * k) / 0.45))],
+        ],
+        note: "Ready-mix is usually ordered to the nearest quarter yard. Bag yields are typical for premixed concrete; check the bag.",
+      };
+    },
+  },
+  {
+    id: "stone", group: "general", title: "Stone & fill", sub: "Tons from yards or dimensions, truckloads",
+    intro: "Tons of stone, gravel, sand or dirt for an area, or from a number of cubic yards.",
+    modes: [["dim", "From dimensions"], ["cy", "From cubic yards"]],
+    fields: (v) => (v.mode === "cy" ? [
+      { k: "cy", label: "Cubic yards", unit: "yd³", def: "100" },
+    ] : [
+      { k: "l", label: "Length", unit: "ft", def: "100" },
+      { k: "w", label: "Width", unit: "ft", def: "12" },
+      { k: "d", label: "Depth", unit: "in", def: "6" },
+    ]).concat([{ k: "mat", label: "Material", type: "select", def: "ballast", rerender: true, opts: MATERIALS.map((m) => [m[0], m[1] + (m[2] ? " · " + m[2] + " t/yd³" : "")]), wide: true }])
+      .concat(v.mat === "custom" ? [{ k: "den", label: "Tons per cubic yard", unit: "t/yd³", def: "1.4" }] : [])
+      .concat([{ k: "load", label: "Truck holds", unit: "tons", def: "20" }]),
+    compute(v) {
+      const m = MATERIALS.find((x) => x[0] === v.mat) || MATERIALS[0];
+      const den = m[2] == null ? parseNum(v.den) : m[2]; if (!ok(den) || den <= 0) return null;
+      let cy;
+      if (v.mode === "cy") { cy = parseNum(v.cy); if (!ok(cy)) return null; }
+      else { const l = parseNum(v.l), w = parseNum(v.w), d = parseNum(v.d) / 12; if (!ok(l, w, d)) return null; cy = (l * w * d) / 27; }
+      if (!(cy > 0)) return null;
+      const tons = cy * den, load = parseNum(v.load);
+      return {
+        lab: m[1], big: fmt(tons, 1), unit: "tons",
+        rows: [["Cubic yards", fmt(cy, 1)], ["Cubic feet", fmtInt(cy * 27)], ["Truckloads", ok(load) && load > 0 ? fmt(Math.ceil((tons / load) * 10) / 10, 1) : "—"], ["Weight used", den + " tons per yd³"]],
+        note: "Weights are typical loose numbers and change with moisture and the quarry. Use your supplier's tons per yard when you have it. Add 10% or so for compaction.",
+      };
+    },
+  },
+  {
+    id: "area", group: "general", title: "Area & volume", sub: "Rectangles, circles, triangles, trenches, tanks",
+    intro: "Square feet and acres for an area, or cubic yards and gallons for a hole, trench or tank.",
+    modes: [["rect", "Rectangle"], ["circ", "Circle"], ["tri", "Triangle"], ["box", "Trench / box"], ["cyl", "Round tank / hole"]],
+    fields: (v) => ({
+      circ: [{ k: "dia", label: "Diameter", unit: "ft", def: "20", wide: true }],
+      tri: [{ k: "b", label: "Base", unit: "ft", def: "50" }, { k: "h", label: "Height", unit: "ft", def: "30" }],
+      box: [{ k: "bl", label: "Length", unit: "ft", def: "100" }, { k: "bw", label: "Width", unit: "ft", def: "3" }, { k: "bd", label: "Depth", unit: "ft", def: "4", wide: true }],
+      cyl: [{ k: "cdia", label: "Diameter", unit: "ft", def: "8" }, { k: "cd", label: "Depth / height", unit: "ft", def: "10" }],
+    })[v.mode] || [{ k: "l", label: "Length", unit: "ft", def: "100" }, { k: "w", label: "Width", unit: "ft", def: "50" }],
+    compute(v) {
+      const P = (k) => parseNum(v[k]);
+      if (v.mode === "box" || v.mode === "cyl") {
+        const cf = v.mode === "box" ? P("bl") * P("bw") * P("bd") : Math.PI * (P("cdia") / 2) ** 2 * P("cd");
+        if (!(cf > 0)) return null;
+        return { lab: "Volume", big: fmt(cf / 27, 2), unit: "yd³",
+          rows: [["Cubic feet", fmt(cf, 1)], ["Gallons (US)", fmtInt(cf * 7.48052)], ["Cubic meters", fmt(cf * 0.0283168, 2)]] };
+      }
+      const sf = v.mode === "circ" ? Math.PI * (P("dia") / 2) ** 2 : v.mode === "tri" ? 0.5 * P("b") * P("h") : P("l") * P("w");
+      if (!(sf > 0)) return null;
+      const rows = [["Square yards", fmt(sf / 9, 1)], ["Acres", fmt(sf / 43560, 3)], ["Square meters", fmt(sf * 0.092903, 1)]];
+      if (v.mode === "circ") rows.push(["Around the edge", fmt(Math.PI * P("dia"), 1) + " ft"]);
+      if (v.mode === "rect") rows.push(["Around the edge", fmt(2 * (P("l") + P("w")), 1) + " ft"]);
+      return { lab: "Area", big: fmtInt(sf), unit: "sq ft", rows };
+    },
+  },
+];
+const GROUPS = [["track", "Track calculators"], ["general", "General construction calculators"]];
+
+// ---------- saved values ----------
+const KEY = "stx-bob-v1";
+let STORE = {};
+try { STORE = JSON.parse(localStorage.getItem(KEY) || "{}") || {}; } catch (e) { STORE = {}; }
+function saveStore() { try { localStorage.setItem(KEY, JSON.stringify(STORE)); } catch (e) { /* private mode / full: values just aren't kept */ } }
+function valuesFor(c) {
+  const v = Object.assign({}, STORE[c.id] || {});
+  if (c.modes && !c.modes.some((m) => m[0] === v.mode)) v.mode = c.modes[0][0];
+  for (let pass = 0; pass < 2; pass++) {                    // fields can depend on other fields' values
+    c.fields(v).forEach((f) => {
+      const allowed = f.type === "select" ? f.opts.map((o) => o[0]) : null;
+      if (v[f.k] == null || (allowed && !allowed.includes(v[f.k]))) v[f.k] = f.def;
+    });
+  }
+  return v;
+}
+
+// ---------- screens ----------
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const HOME_ICON = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
+
+function showList() {
+  $("#title").textContent = "Building With Bob"; $("#kicker").textContent = "STX Field";
+  const back = $("#back"); back.href = "../"; back.innerHTML = HOME_ICON; back.setAttribute("aria-label", "STX Home");
+  $("#main").innerHTML = GROUPS.map(([g, name]) => '<h2 class="grp">' + name + '</h2><div class="tiles">' +
+    CALCS.filter((c) => c.group === g).map((c) => '<a class="tile" href="#' + c.id + '"><div class="txt"><b>' + esc(c.title) +
+      "</b><span>" + esc(c.sub) + '</span></div><div class="go">›</div></a>').join("") + "</div>").join("");
+  window.scrollTo(0, 0);
+}
+
+function fieldHtml(f, v) {
+  const id = "f-" + f.k;
+  const input = f.type === "select"
+    ? '<select id="' + id + '" data-k="' + f.k + '">' + f.opts.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === v[f.k] ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("") + "</select>"
+    : '<input id="' + id + '" data-k="' + f.k + '" inputmode="decimal" autocomplete="off" value="' + esc(v[f.k]) + '" />' + (f.unit ? '<span class="u">' + esc(f.unit) + "</span>" : "");
+  return '<div class="f' + (f.wide ? " wide" : "") + '"><label for="' + id + '">' + esc(f.label) + '</label><div class="in">' + input + "</div></div>";
+}
+
+function resultHtml(r) {
+  if (!r) return '<div class="res"><div class="empty">Fill in the numbers above.</div></div>';
+  return '<div class="res"><div class="lab">' + esc(r.lab) + '</div><div class="big">' + esc(r.big) + (r.unit ? "<small>" + esc(r.unit) + "</small>" : "") + "</div>" +
+    (r.rows && r.rows.length ? '<table class="rows">' + r.rows.map((x) => "<tr><td>" + esc(x[0]) + "</td><td>" + esc(x[1]) + "</td></tr>").join("") + "</table>" : "") +
+    (r.warn ? '<div class="warn">' + esc(r.warn) + "</div>" : "") + "</div>" +
+    (r.ref ? '<div class="card">' + r.ref + "</div>" : "") +
+    (r.note ? '<p class="note">' + esc(r.note) + "</p>" : "");
+}
+
+function showCalc(c) {
+  $("#title").textContent = c.title; $("#kicker").textContent = "Building With Bob";
+  const back = $("#back"); back.href = "#"; back.textContent = "‹"; back.setAttribute("aria-label", "All calculators");
+  const v = valuesFor(c);
+  const fields = c.fields(v);
+  $("#main").innerHTML = '<p class="intro">' + esc(c.intro) + "</p>" +
+    (c.modes ? '<div class="seg">' + c.modes.map((m) => '<button type="button" data-mode="' + m[0] + '" class="' + (m[0] === v.mode ? "on" : "") + '">' + esc(m[1]) + "</button>").join("") + "</div>" : "") +
+    '<div class="card"><div class="grid">' + fields.map((f) => fieldHtml(f, v)).join("") + "</div></div>" +
+    '<div id="out">' + safeResult(c, v) + "</div>" +
+    '<button type="button" class="reset" id="reset">Reset to typical values</button>';
+  const update = () => { STORE[c.id] = v; saveStore(); $("#out").innerHTML = safeResult(c, v); };
+  $("#main").querySelectorAll("input[data-k]").forEach((el) => el.addEventListener("input", () => { v[el.dataset.k] = el.value; update(); }));
+  $("#main").querySelectorAll("select[data-k]").forEach((el) => el.addEventListener("change", () => {
+    const k = el.dataset.k; v[k] = el.value;
+    const f = fields.find((x) => x.k === k);
+    if (f && f.rerender) {
+      c.fields(v).forEach((g) => { if (g.resetOn === k) delete v[g.k]; });
+      STORE[c.id] = v; saveStore(); showCalc(c); return;
+    }
+    update();
+  }));
+  $("#main").querySelectorAll("[data-mode]").forEach((b) => b.addEventListener("click", () => { v.mode = b.dataset.mode; STORE[c.id] = v; saveStore(); showCalc(c); }));
+  $("#reset").addEventListener("click", () => { const mode = v.mode; STORE[c.id] = mode ? { mode } : {}; saveStore(); showCalc(c); });
+}
+
+function safeResult(c, v) {
+  try { return resultHtml(c.compute(v)); }
+  catch (e) { console.error(e); return '<div class="res"><div class="empty">Check the numbers above.</div></div>'; }
+}
+
+function route() {
+  const id = location.hash.slice(1);
+  const c = CALCS.find((x) => x.id === id);
+  if (c) { showCalc(c); window.scrollTo(0, 0); } else showList();
+}
+
+if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("main")) {
+  $("#ver").textContent = "v" + CALC_VERSION;
+  window.addEventListener("hashchange", route);
+  route();
+}
+if (typeof module !== "undefined") module.exports = { CALCS, parseNum, fracIn, ftIn, valuesFor, RAIL_GAPS };

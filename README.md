@@ -1,6 +1,6 @@
 # STX Field
 
-One phone app for STX supervisors and foremen. It opens to a home screen with four buttons:
+One phone app for STX supervisors and foremen. It opens to a home screen with five buttons:
 
 | Button | What it is | Folder |
 |---|---|---|
@@ -8,6 +8,7 @@ One phone app for STX supervisors and foremen. It opens to a home screen with fo
 | **Daily Report** | Daily Project Summary → PDF to reports@stxrailroad.com | `daily/` |
 | **Visa Summary** | Code Synovus Visa charges, attach receipts → one packet PDF | `visa/` (built from `source/visa/`) |
 | **Material Transfer** | Inventory transfers and bills of lading → PDF to materials@stxrailroad.com | `material/` (built from the `stx-material-transfer` repo) |
+| **Building With Bob** | Calculators: ties & hardware, ballast, rail weight, rail temperature, curves, superelevation, grade, unit conversions, feet & inches, concrete, stone & fill, area & volume | `bob/` (`bob/calc.js` holds every calculator) |
 
 Live at **https://stx-org.github.io/stx-field/**
 
@@ -37,6 +38,7 @@ data, give the STX Field copy new storage names first.
 ## Making changes
 | To change… | Edit | Then |
 |---|---|---|
+| Building With Bob | `bob/calc.js` (each calculator is one entry in `CALCS`) | bump `CALC_VERSION` in `bob/calc.js` and `VERSION` in `sw.js` (the home screen service worker caches `bob/`) |
 | Home screen (buttons, help contact, wording) | `index.html` | bump `APP_VERSION` in `index.html` **and** `VERSION` in `sw.js` |
 | Tool Trailer | files in `trailer/` (see the table in the original repo's README) | bump `VERSION` in `trailer/sw.js` |
 | Daily Report | `daily/app.js`, `daily/index.html` | bump `CACHE` in `daily/sw.js` |
