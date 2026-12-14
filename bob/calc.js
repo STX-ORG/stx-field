@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "2";
+const CALC_VERSION = "3";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -638,6 +638,100 @@ function safeResult(c, v) {
   catch (e) { console.error(e); return '<div class="res"><div class="empty">Check the numbers above.</div></div>'; }
 }
 
+// ---------- Bob's tips ----------
+// One entry per screen ("list" is the main Building With Bob screen). Each tip: a title, an optional
+// short intro, then steps (numbered) and/or notes (bullets). Plain text only.
+const TIPS = {
+  list: { title: "Welcome to Building With Bob", intro: "Yeah, it's me. The legend. Pick a group, pick a calculator, and tap me when you get stuck. You will.",
+    notes: ["Every calculator remembers your last numbers on this phone. Unlike you, it doesn't forget.", "Reset to typical values puts the starting numbers back.", "These are estimates. The spec, the engineer and your railroad's standards win. Then me."] },
+  stations: { title: "Setting up the laser and grade rod", intro: "I've shot more grade than you've had hot dinners. Do it my way and do it once. And nobody fouls the track until the job briefing's done and protection is in place.",
+    steps: [
+      "Set the tripod off the track on firm ground with a clear line to the whole stretch. Stomp each leg in. Wobbly tripod, garbage numbers.",
+      "Mount the laser and turn it on in automatic (self-leveling) mode, not manual or grade mode. Let it finish leveling and wait for it to stop blinking before you shoot anything.",
+      "Make sure the tilt / HI alarm is on. If somebody bumps it, it stops and tells you instead of feeding you bad numbers.",
+      "Clamp the receiver on the rod. Extend the rod all the way and lock every section. A loose section is how rookies end up a foot off.",
+      "Stand the rod on top of the grade rail (the one you're setting grade to), centered on the head, right on the station mark.",
+      "Hold it plumb. Use the rod bubble. Slide the receiver until it gives you the on-grade tone, lock it, and read the rod at the receiver's on-grade mark.",
+      "Shoot the first and last station and punch them into the take-off.",
+      "Shoot every station in between. Rod reads more than the table? Track's low. Raise it the difference. Reads less? It's high.",
+      "Before you wrap up, shoot the first station again. If it changed, or the laser alarmed, it moved. Re-shoot it.",
+    ],
+    notes: ["Have to move the laser? Shoot one station before you pick it up and the same one after you set back up. The difference moves every number in the table by that much.",
+      "Keep the tripod away from running equipment. Vibration can set off the alarm.",
+      "Set the receiver on its fine accuracy for grade work, and keep a spare battery for both. Dead laser, dead day.",
+      "Decimal rod? Feet & inches will turn it into a tape reading so you don't have to do math in your head. I know.", "0.01 ft on the rod is about 1/8 inch."] },
+  ballast: { title: "Ballast", intro: "Stone's cheap. Coming back because you ran short isn't.",
+    steps: ["Check the spec for depth under tie, shoulder and slope before you order.", "Order about 10% over this number for waste and settling.", "Unload hopper cars on the move and spread it even. Don't dump a mountain in one spot and call it a day."],
+    notes: ["1.4 tons per yard is typical for granite. Ask the quarry for theirs.", "Surfacing raise: plan stone off your biggest lift, not the average."] },
+  curve: { title: "String lining a curve", intro: "Sixty-two feet of string and a tape. That's all a real track man needs to read a curve.",
+    steps: ["Work off the outside (high) rail.", "Mark stations every 31 feet along the rail.", "Stretch the string tight on the gauge side, 5/8\" below the top of the rail, from one station to the station 62 feet away.", "At the middle station, measure from the string to the gauge side of the rail. That's your mid-ordinate.", "Punch it into Measured mid-ordinate. On a 62-foot string, each inch is about one degree. Easy."],
+    notes: ["A good curve reads about the same at every station. Spirals change a little each station.", "Windy? Wait it out. A flapping string lies."] },
+  superel: { title: "Superelevation", intro: "Elevation's what keeps the train on the rail and your name off a report.",
+    steps: ["Measure elevation with a track level at each station on the curve.", "Elevation goes on the outside (high) rail. Yes, every time.", "Run it off even through the spiral, not all at once at the end of the curve."],
+    notes: ["Your railroad sets the elevation and speed for each curve. This is for checking.", "More than 3 in of unbalance needs approved equipment."] },
+  grade: { title: "Grade", intro: "Water runs downhill. Make sure your track agrees with the plan.",
+    notes: ["Percent grade is feet of rise per 100 feet. 1% rises a foot in 100.", "Setting an even grade between two points? Station take-off does it station by station.", "Shoot from one level setup when you can. Every move is another chance to screw it up."] },
+  ties: { title: "Ties", intro: "Straight, square and evenly spaced. If it looks drunk from the cab, it's wrong.",
+    steps: ["Mark spacing on the rail with paint or a spacing stick before you start.", "Keep ties square to the rail and the cribs even.", "About 24 ties per 39-foot rail at 19 1/2\" spacing. Count 'em."],
+    notes: ["Check the spec for spikes per plate on curves. Curves usually get more.", "Order a few extra spikes and anchors. They grow legs."] },
+  rail: { title: "Rail", intro: "Rail doesn't care how tough you are. Respect it.",
+    notes: ["Rail weight (lb per yard) is rolled into the web. Read it, don't guess.", "Joint bars have to match the section. 115 bars don't fit 136 rail no matter how hard you swing.", "Rail tongs, and keep hands and feet clear when it moves. I want you around to buy me lunch."] },
+  railtemp: { title: "Taking rail temperature", intro: "Air temp is for the weatherman. We go by the rail.",
+    steps: ["Use a rail thermometer.", "Put it on the rail on the shady side and give it a few minutes.", "Read it again right before you set gaps or cut. Rail heats up fast in the sun."],
+    notes: ["Jointed rail: set the gap from the table at today's rail temp.", "CWR: follow your railroad's plan and its target neutral temperature."] },
+  stone: { title: "Stone & fill", intro: "Order it right the first time and the trucks keep moving.",
+    notes: ["Order by the ton, but check the yards so you know what it'll cover.", "Wet material weighs more. Get the supplier's tons per yard.", "Check how much each truck can legally haul before you count loads."] },
+  concrete: { title: "Concrete", intro: "Short on a pour is the worst phone call you'll ever make. Order a little extra.",
+    notes: ["Ready-mix is ordered by the quarter yard.", "Hot or cold weather changes how it sets. Talk to the plant ahead of time."] },
+  convert: { title: "Conversions", intro: "Math is easy when a legend built the calculator.",
+    notes: ["Feet & inches: three boxes, pick the sixteenths from the list. No slash needed.", "1 US ton is 2,000 lb. A metric ton is 2,205 lb.", "1 cubic yard is 27 cubic feet."] },
+  ftin: { title: "Feet & inches", intro: "Plans talk in decimals. Tapes talk in inches. I speak both.",
+    notes: ["0.1 ft is about 1 3/16 in. 0.01 ft is about 1/8 in.", "Decimal feet × 12 = inches."] },
+  area: { title: "Area & volume", intro: "Square it up, add it up, done.",
+    notes: ["1 cubic yard is 27 cubic feet. 1 acre is 43,560 square feet.", "Odd shape? Break it into rectangles and triangles and add 'em."] },
+};
+// Bob being Bob. One shows up at random every time somebody taps him.
+const BOB_QUIPS = [
+  "Why are you in here? You should be driving a spike.",
+  "I've forgotten more about track than you'll ever know.",
+  "Back in my day we did this math in the dirt with a stick.",
+  "You tapped me again? I'm a legend, not a babysitter.",
+  "Measure twice, cut once. Or just ask Bob.",
+  "Put the phone down after this. That rail isn't gonna lay itself.",
+  "Relax, rookie. Bob's here.",
+  "Need help, or just wanted to see this beard up close?",
+  "If it was easy, they wouldn't need me.",
+  "Hurry up and read this. Break's over.",
+];
+const BOB_TAGS = ["Need Bob?"];
+const BOB_IMG = "bob.svg";
+function bobTipsHtml(t) {
+  return '<div class="bob-sheet-h"><img src="' + BOB_IMG + '" alt="" /><div><small>Bob\'s tips</small><b>' + esc(t.title) + "</b></div>" +
+    '<button type="button" class="bob-x" id="bobClose" aria-label="Close tips">×</button></div>' +
+    '<div class="bob-sheet-b"><p class="bob-quip">"' + esc(BOB_QUIPS[Math.floor(Math.random() * BOB_QUIPS.length)]) + '"</p>' + (t.intro ? "<p>" + esc(t.intro) + "</p>" : "") +
+    (t.steps ? "<ol>" + t.steps.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" : "") +
+    (t.notes ? "<ul>" + t.notes.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") + "</div>";
+}
+function currentTipKey() { const id = location.hash.slice(1); return TIPS[id] ? id : (CALCS.some((c) => c.id === id) ? null : "list"); }
+function setupBob() {
+  if (document.getElementById("bobBtn")) return;
+  const btn = document.createElement("button");
+  btn.type = "button"; btn.id = "bobBtn"; btn.className = "bob-btn"; btn.setAttribute("aria-label", "Tips from Bob");
+  btn.innerHTML = '<span class="bob-say">' + BOB_TAGS[Math.floor(Math.random() * BOB_TAGS.length)] + '</span><img src="' + BOB_IMG + '" alt="Bob" />';
+  const back = document.createElement("div"); back.className = "bob-back"; back.id = "bobBack";
+  const sheet = document.createElement("div"); sheet.className = "bob-sheet"; sheet.id = "bobSheet"; sheet.setAttribute("role", "dialog");
+  document.body.appendChild(back); document.body.appendChild(sheet); document.body.appendChild(btn);
+  const close = () => { document.body.classList.remove("bob-open"); };
+  btn.addEventListener("click", () => {
+    const k = currentTipKey(); const t = TIPS[k || "list"];
+    sheet.innerHTML = bobTipsHtml(t); sheet.scrollTop = 0;
+    document.body.classList.add("bob-open");
+    document.getElementById("bobClose").addEventListener("click", close);
+  });
+  back.addEventListener("click", close);
+  window.addEventListener("hashchange", close);
+}
+
 function route() {
   const id = location.hash.slice(1);
   const c = CALCS.find((x) => x.id === id);
@@ -648,5 +742,6 @@ if (typeof window !== "undefined" && typeof document !== "undefined" && document
   $("#ver").textContent = "v" + CALC_VERSION;
   window.addEventListener("hashchange", route);
   route();
+  setupBob();
 }
 if (typeof module !== "undefined") module.exports = { CALCS, parseNum, fracIn, ftIn, valuesFor, RAIL_GAPS };
