@@ -8,7 +8,7 @@ One phone app for STX supervisors and foremen. It opens to a home screen with fi
 | **Daily Report** | Daily Project Summary → PDF to reports@stxrailroad.com | `daily/` |
 | **Visa Summary** | Code Synovus Visa charges, attach receipts → one packet PDF | `visa/` (built from `source/visa/`) |
 | **Material Transfer** | Inventory transfers and bills of lading → PDF to materials@stxrailroad.com | `material/` (built from the `stx-material-transfer` repo) |
-| **Building With Bob** | Calculators: ties & hardware, ballast, rail weight, rail temperature, curves, superelevation, grade, unit conversions, feet & inches, concrete, stone & fill, area & volume | `bob/` (`bob/calc.js` holds every calculator) |
+| **Building With Bob** | Calculators in three fold-open groups. Surfacing & ballast: station take-off, ballast, superelevation, curves, grade. Rail & materials: ties & hardware, rail weight, rail temperature, stone & fill. General construction: unit conversions, feet & inches, concrete, area & volume | `bob/` (`bob/calc.js` holds every calculator) |
 
 Live at **https://stx-org.github.io/stx-field/**
 

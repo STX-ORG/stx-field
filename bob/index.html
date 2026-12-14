@@ -34,9 +34,17 @@
     header small { display: block; margin-top: 14px; color: var(--brass); font-weight: 800; letter-spacing: .16em; text-transform: uppercase; font-size: 11px; }
     header h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.15; }
     main { flex: 1; padding: 14px 14px 24px; }
-    h2.grp { margin: 18px 4px 8px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: var(--muted); }
-    h2.grp:first-child { margin-top: 4px; }
-    .tiles { display: grid; gap: 10px; }
+    .cat { margin-bottom: 12px; }
+    .cat-h { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 12px; background: var(--navy); color: #fff;
+      padding: 15px 16px; font: inherit; font-size: 18px; font-weight: 800; text-align: left; }
+    .cat-h:active { background: #163259; }
+    .cat-t { flex: 1; }
+    .cat-n { font-size: 13px; font-weight: 700; background: rgba(255,255,255,.16); border-radius: 999px; padding: 3px 9px; }
+    .chev { font-size: 26px; line-height: 1; transition: transform .15s; color: var(--brass); }
+    .cat.open .chev { transform: rotate(90deg); }
+    .cat .tiles { display: none; margin-top: 10px; }
+    .cat.open .tiles { display: grid; gap: 10px; }
+    .ftin { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     a.tile { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); background: var(--card);
       border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 13px 14px;
       box-shadow: 0 4px 12px rgba(12,35,64,.06); }

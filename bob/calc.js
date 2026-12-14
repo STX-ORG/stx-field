@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "1";
+const CALC_VERSION = "2";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -35,7 +35,21 @@ function ftIn(ft) {
   if (!Number.isFinite(ft)) return "—";
   const neg = ft < 0; let tot = Math.round(Math.abs(ft) * 12 * 16) / 16;
   const f = Math.floor(tot / 12), i = tot - f * 12;
-  return (neg ? "-" : "") + f + "' " + fracIn(i);
+  const it = fracIn(i);
+  return (neg ? "-" : "") + f + "' " + (i > 0 && i < 1 ? "0 " + it : it);
+}
+// Feet / inches / 16ths entry (three boxes, so nobody has to type a "/" on the number pad)
+const FRACS = [["0", "—"]].concat(Array.from({ length: 15 }, (_, i) => {
+  let n = i + 1, d = 16; while (n % 2 === 0) { n /= 2; d /= 2; } return [String(i + 1), n + "/" + d];
+}));
+function readFtIn(v, k) {
+  const f = String(v[k + "_ft"] == null ? "" : v[k + "_ft"]).trim(), i = String(v[k + "_in"] == null ? "" : v[k + "_in"]).trim();
+  const fr = +(v[k + "_fr"] || 0) / 16;
+  if (f === "" && i === "" && !fr) return NaN;
+  const ft = f === "" ? 0 : parseNum(f), inch = i === "" ? 0 : parseNum(i);
+  if (!ok(ft, inch)) return NaN;
+  const sign = ft < 0 ? -1 : 1;
+  return ft + sign * (inch + fr) / 12;
 }
 const DEG = Math.PI / 180;
 function dms(deg) { // 2.5 -> 2° 30'
@@ -43,6 +57,20 @@ function dms(deg) { // 2.5 -> 2° 30'
   let d = Math.floor(deg), m = Math.round((deg - d) * 60);
   if (m === 60) { d += 1; m = 0; }
   return d + "° " + String(m).padStart(2, "0") + "'";
+}
+
+// 12500 -> "125+00"
+function staLabel(ft) {
+  const r = Math.round(ft * 100) / 100, neg = r < 0, a = Math.abs(r);
+  const hund = Math.floor(a / 100), rest = a - hund * 100;
+  const restTxt = (rest < 10 ? "0" : "") + fmt(rest, 2).replace(/,/g, "");
+  return (neg ? "-" : "") + hund + "+" + restTxt;
+}
+function parseSta(s) {
+  s = String(s || "").trim(); if (!s) return 0;
+  const m = s.match(/^(-?\d+)\s*\+\s*(\d+(?:\.\d+)?)$/);
+  if (m) return (+m[1]) * 100 + (m[1].startsWith("-") ? -1 : 1) * (+m[2]);
+  return parseNum(s);
 }
 
 // ---------- shared tables ----------
@@ -68,7 +96,7 @@ const MATERIALS = [
   ["custom", "Other (enter tons per yard)", null],
 ];
 const UNITS = {
-  length: { name: "Length", units: [["in", "inches", 1 / 12], ["ft", "feet", 1], ["yd", "yards", 3], ["mi", "miles", 5280],
+  length: { name: "Length", units: [["ftin", "feet & inches", 1], ["in", "inches", 1 / 12], ["ft", "feet", 1], ["yd", "yards", 3], ["mi", "miles", 5280],
     ["mm", "millimeters", 1 / 304.8], ["cm", "centimeters", 1 / 30.48], ["m", "meters", 1 / 0.3048], ["km", "kilometers", 1000 / 0.3048]] },
   weight: { name: "Weight", units: [["lb", "pounds", 1], ["ton", "tons (US, 2,000 lb)", 2000], ["t", "metric tons", 2204.62262],
     ["lt", "long tons (2,240 lb)", 2240], ["kg", "kilograms", 2.20462262], ["oz", "ounces", 1 / 16]] },
@@ -81,14 +109,44 @@ const UNITS = {
   pressure: { name: "Pressure", units: [["psi", "psi", 1], ["bar", "bar", 14.5037738], ["kpa", "kPa", 0.145037738]] },
 };
 
-const CONVERT_DEFAULTS = { length: ["ft", "m"], weight: ["lb", "ton"], volume: ["cy", "cf"], area: ["sf", "ac"],
+const CONVERT_DEFAULTS = { length: ["ftin", "ft"], weight: ["lb", "ton"], volume: ["cy", "cf"], area: ["sf", "ac"],
   temp: ["f", "c"], speed: ["mph", "kmh"], pressure: ["psi", "bar"] };
 
 // ---------- calculators ----------
 const opt = (pairs) => pairs.map((p) => (Array.isArray(p) ? p : [String(p), String(p)]));
 const CALCS = [
   {
-    id: "ties", group: "track", title: "Ties & hardware", sub: "Ties for a length of track, plates, spikes, anchors",
+    id: "stations", group: "surf", title: "Station take-off", sub: "Even grade between two rod readings, station by station",
+    intro: "Enter the rod reading at the first and last station. The app splits the difference evenly, so you get the rod reading the track should have at every station in between.",
+    fields: () => [
+      { k: "n", label: "Number of stations", def: "20" },
+      { k: "sp", label: "Station spacing", unit: "ft", def: "100" },
+      { k: "a", label: "Rod reading at the first station", type: "ftin", def: ["2", "6", "0"] },
+      { k: "b", label: "Rod reading at the last station", type: "ftin", def: ["5", "7", "0"] },
+      { k: "s0", label: "First station number", def: "0+00", text: true, wide: true },
+    ],
+    compute(v) {
+      const n = Math.round(parseNum(v.n)), sp = parseNum(v.sp), a = readFtIn(v, "a"), b = readFtIn(v, "b"), s0 = parseSta(v.s0);
+      if (!ok(n, sp, a, b, s0) || n < 1 || n > 500 || sp <= 0) return null;
+      const step = (b - a) / n, len = n * sp;
+      const list = [];
+      for (let i = 0; i <= n; i++) list.push([staLabel(s0 + i * sp), a + step * i]);
+      const dir = b > a ? "falls" : b < a ? "rises" : "is level";
+      return {
+        lab: "Change per station", big: fracIn(Math.abs(step) * 12), unit: step === 0 ? "" : (b > a ? "lower each station" : "higher each station"),
+        rows: [
+          ["Total change", ftIn(Math.abs(b - a))],
+          ["Over", fmt(len, 0) + " ft (" + n + " stations of " + fmt(sp, 1) + " ft)"],
+          ["Grade", fmt((Math.abs(b - a) / len) * 100, 3) + "% (track " + dir + ")"],
+        ],
+        ref: '<table class="ref"><tr><th>Station</th><th>Rod reading</th><th>Decimal ft</th></tr>' +
+          list.map((x) => "<tr><td>" + esc(x[0]) + "</td><td><b>" + esc(ftIn(x[1])) + "</b></td><td>" + fmt(x[1], 3) + "</td></tr>").join("") + "</table>",
+        note: "A bigger rod reading means lower track. At each station, read the rod on top of rail: if it reads more than the number in the table, raise the track by the difference; if it reads less, the track is high there. Readings are rounded to the nearest 1/16\".",
+      };
+    },
+  },
+  {
+    id: "ties", group: "rail", title: "Ties & hardware", sub: "Ties for a length of track, plates, spikes, anchors",
     intro: "Ties for a stretch of track at a set spacing, and the hardware that goes with them.",
     fields: () => [
       { k: "len", label: "Track length", unit: "ft", def: "1000" },
@@ -117,7 +175,7 @@ const CALCS = [
     },
   },
   {
-    id: "ballast", group: "track", title: "Ballast", sub: "Tons and cubic yards for a ballast section or a surfacing raise",
+    id: "ballast", group: "surf", title: "Ballast", sub: "Tons and cubic yards for a ballast section or a surfacing raise",
     intro: "Full section: ballast under and between the ties out to the shoulders. Surfacing: stone to raise track that's already there.",
     modes: [["section", "Full section"], ["raise", "Surfacing raise"]],
     fields: (v) => v.mode === "raise" ? [
@@ -166,7 +224,7 @@ const CALCS = [
     },
   },
   {
-    id: "rail", group: "track", title: "Rail weight & sticks", sub: "Tons of rail, sticks, joint bars and bolts",
+    id: "rail", group: "rail", title: "Rail weight & sticks", sub: "Tons of rail, sticks, joint bars and bolts",
     intro: "Rail for a length of track: weight, how many sticks, and the joint hardware for jointed rail.",
     fields: () => [
       { k: "len", label: "Track length", unit: "ft", def: "1000" },
@@ -196,7 +254,7 @@ const CALCS = [
     },
   },
   {
-    id: "railtemp", group: "track", title: "Rail temperature", sub: "Joint gaps for jointed rail, CWR length change",
+    id: "railtemp", group: "rail", title: "Rail temperature", sub: "Joint gaps for jointed rail, CWR length change",
     intro: "Jointed rail: the gap to leave at each joint for today's rail temperature. CWR: how much a string grows or shrinks between two temperatures.",
     modes: [["gap", "Joint gaps"], ["cwr", "CWR length change"]],
     fields: (v) => v.mode === "cwr" ? [
@@ -229,7 +287,7 @@ const CALCS = [
     },
   },
   {
-    id: "curve", group: "track", title: "Curves", sub: "Degree of curve, radius, string-line mid-ordinate",
+    id: "curve", group: "surf", title: "Curves", sub: "Degree of curve, radius, string-line mid-ordinate",
     intro: "Railroad (chord) definition: degree of curve is the angle on a 100-foot chord. On a 62-foot string line, each inch of mid-ordinate is about 1 degree.",
     modes: [["deg", "I know the degree"], ["mo", "Measured mid-ordinate"], ["rad", "I know the radius"]],
     fields: (v) => v.mode === "mo" ? [
@@ -267,7 +325,7 @@ const CALCS = [
     },
   },
   {
-    id: "superel", group: "track", title: "Superelevation & speed", sub: "Elevation for a speed, max speed for a curve",
+    id: "superel", group: "surf", title: "Superelevation & speed", sub: "Elevation for a speed, max speed for a curve",
     intro: "Uses the FRA formula (49 CFR 213.57): V = √((Ea + Eu) ÷ 0.0007D), with Ea the actual elevation and Eu the unbalance.",
     modes: [["elev", "Elevation for a speed"], ["speed", "Max speed for a curve"]],
     fields: (v) => v.mode === "speed" ? [
@@ -303,7 +361,7 @@ const CALCS = [
     },
   },
   {
-    id: "grade", group: "track", title: "Grade & elevation", sub: "Percent grade, rise, two elevations",
+    id: "grade", group: "surf", title: "Grade & elevation", sub: "Percent grade, rise, two elevations",
     intro: "Percent grade is feet of rise per 100 feet. A 1% grade rises 1 foot in 100 feet.",
     modes: [["rr", "Rise & run"], ["pr", "Grade & run"], ["el", "Two elevations"]],
     fields: (v) => v.mode === "pr" ? [
@@ -344,14 +402,15 @@ const CALCS = [
       const units = UNITS[cat].units.map((u) => [u[0], u[1]]);
       return [
         { k: "cat", label: "Converting", type: "select", def: "length", rerender: true, opts: Object.entries(UNITS).map(([k, c]) => [k, c.name]), wide: true },
-        { k: "val", label: "Amount", def: "1", wide: true },
-        { k: "from", label: "From", type: "select", def: pair[0], opts: units, resetOn: "cat" },
+        v.from === "ftin" && cat === "length" ? { k: "fv", label: "Amount", type: "ftin", def: ["2", "6", "0"] } : { k: "val", label: "Amount", def: "1", wide: true },
+        { k: "from", label: "From", type: "select", def: pair[0], opts: units, resetOn: "cat", rerender: true },
         { k: "to", label: "To", type: "select", def: pair[1], opts: units, resetOn: "cat" },
       ];
     },
     compute(v) {
-      const cat = UNITS[v.cat] ? v.cat : "length", U = UNITS[cat].units, x = parseNum(v.val);
+      const cat = UNITS[v.cat] ? v.cat : "length", U = UNITS[cat].units;
       const from = U.find((u) => u[0] === v.from) || U[0], to = U.find((u) => u[0] === v.to) || U[0];
+      const x = from[0] === "ftin" ? readFtIn(v, "fv") : parseNum(v.val);
       if (!ok(x)) return null;
       let vals;
       if (cat === "temp") {
@@ -361,9 +420,9 @@ const CALCS = [
         const base = x * from[2]; vals = {};
         U.forEach((u) => { vals[u[0]] = base / u[2]; });
       }
-      const show = (n) => fmt(n, Math.abs(n) < 1 ? 6 : cat === "temp" ? 1 : 3);
-      return { lab: fmt(x, 6) + " " + from[1] + " =", big: show(vals[to[0]]), unit: to[1],
-        rows: U.filter((u) => u[0] !== from[0] && u[0] !== to[0]).map((u) => [u[1], show(vals[u[0]])]) };
+      const show = (n, u) => u === "ftin" ? ftIn(n) : fmt(n, Math.abs(n) < 1 ? 6 : cat === "temp" ? 1 : 3);
+      return { lab: (from[0] === "ftin" ? ftIn(x) : fmt(x, 6) + " " + from[1]) + " =", big: show(vals[to[0]], to[0]), unit: to[0] === "ftin" ? "" : to[1],
+        rows: U.filter((u) => u[0] !== from[0] && u[0] !== to[0]).map((u) => [u[1], show(vals[u[0]], u[0])]) };
     },
   },
   {
@@ -371,8 +430,7 @@ const CALCS = [
     intro: "Rod readings and plans come in decimal feet; tapes read feet and inches. Rounded to the nearest 1/16\".",
     modes: [["dec", "Decimal feet → ft-in"], ["fi", "Ft-in → decimal"], ["in", "Inches → ft-in"]],
     fields: (v) => v.mode === "fi" ? [
-      { k: "ft", label: "Feet", unit: "ft", def: "12" },
-      { k: "inch", label: "Inches", unit: "in", def: "6 3/8" },
+      { k: "fi", label: "Feet, inches and 16ths", type: "ftin", def: ["12", "6", "6"] },
     ] : v.mode === "in" ? [
       { k: "ins", label: "Inches", unit: "in", def: "150.375", wide: true },
     ] : [
@@ -380,7 +438,7 @@ const CALCS = [
     ],
     compute(v) {
       let ft;
-      if (v.mode === "fi") { const a = parseNum(v.ft || "0"), b = parseNum(v.inch || "0"); if (!ok(a, b)) return null; ft = a + b / 12; }
+      if (v.mode === "fi") { ft = readFtIn(v, "fi"); if (!ok(ft)) return null; }
       else if (v.mode === "in") { const i = parseNum(v.ins); if (!ok(i)) return null; ft = i / 12; }
       else { ft = parseNum(v.dft); if (!ok(ft)) return null; }
       return {
@@ -427,7 +485,7 @@ const CALCS = [
     },
   },
   {
-    id: "stone", group: "general", title: "Stone & fill", sub: "Tons from yards or dimensions, truckloads",
+    id: "stone", group: "rail", title: "Stone & fill", sub: "Tons from yards or dimensions, truckloads",
     intro: "Tons of stone, gravel, sand or dirt for an area, or from a number of cubic yards.",
     modes: [["dim", "From dimensions"], ["cy", "From cubic yards"]],
     fields: (v) => (v.mode === "cy" ? [
@@ -481,7 +539,7 @@ const CALCS = [
     },
   },
 ];
-const GROUPS = [["track", "Track calculators"], ["general", "General construction calculators"]];
+const GROUPS = [["surf", "Surfacing & ballast"], ["rail", "Rail & materials"], ["general", "General construction"]];
 
 // ---------- saved values ----------
 const KEY = "stx-bob-v1";
@@ -493,6 +551,7 @@ function valuesFor(c) {
   if (c.modes && !c.modes.some((m) => m[0] === v.mode)) v.mode = c.modes[0][0];
   for (let pass = 0; pass < 2; pass++) {                    // fields can depend on other fields' values
     c.fields(v).forEach((f) => {
+      if (f.type === "ftin") { ["ft", "in", "fr"].forEach((s, i) => { if (v[f.k + "_" + s] == null) v[f.k + "_" + s] = f.def[i]; }); return; }
       const allowed = f.type === "select" ? f.opts.map((o) => o[0]) : null;
       if (v[f.k] == null || (allowed && !allowed.includes(v[f.k]))) v[f.k] = f.def;
     });
@@ -508,17 +567,35 @@ const HOME_ICON = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path 
 function showList() {
   $("#title").textContent = "Building With Bob"; $("#kicker").textContent = "STX Field";
   const back = $("#back"); back.href = "../"; back.innerHTML = HOME_ICON; back.setAttribute("aria-label", "STX Home");
-  $("#main").innerHTML = GROUPS.map(([g, name]) => '<h2 class="grp">' + name + '</h2><div class="tiles">' +
-    CALCS.filter((c) => c.group === g).map((c) => '<a class="tile" href="#' + c.id + '"><div class="txt"><b>' + esc(c.title) +
-      "</b><span>" + esc(c.sub) + '</span></div><div class="go">›</div></a>').join("") + "</div>").join("");
+  const open = STORE._open || {};
+  $("#main").innerHTML = GROUPS.map(([g, name]) => {
+    const list = CALCS.filter((c) => c.group === g);
+    return '<section class="cat' + (open[g] ? " open" : "") + '" data-g="' + g + '"><button type="button" class="cat-h" aria-expanded="' + !!open[g] + '">' +
+      '<span class="cat-t">' + esc(name) + '</span><span class="cat-n">' + list.length + '</span><span class="chev">›</span></button>' +
+      '<div class="tiles">' + list.map((c) => '<a class="tile" href="#' + c.id + '"><div class="txt"><b>' + esc(c.title) +
+        "</b><span>" + esc(c.sub) + '</span></div><div class="go">›</div></a>').join("") + "</div></section>";
+  }).join("");
+  $("#main").querySelectorAll(".cat-h").forEach((b) => b.addEventListener("click", () => {
+    const sec = b.parentElement, g = sec.dataset.g, on = !sec.classList.contains("open");
+    sec.classList.toggle("open", on); b.setAttribute("aria-expanded", on);
+    STORE._open = Object.assign({}, STORE._open, { [g]: on }); saveStore();
+  }));
   window.scrollTo(0, 0);
 }
 
 function fieldHtml(f, v) {
   const id = "f-" + f.k;
+  if (f.type === "ftin") {
+    const k = f.k;
+    return '<div class="f wide"><label for="' + id + '_ft">' + esc(f.label) + '</label><div class="ftin">' +
+      '<div class="in"><input id="' + id + '_ft" data-k="' + k + '_ft" inputmode="decimal" autocomplete="off" value="' + esc(v[k + "_ft"]) + '" /><span class="u">ft</span></div>' +
+      '<div class="in"><input id="' + id + '_in" data-k="' + k + '_in" inputmode="decimal" autocomplete="off" value="' + esc(v[k + "_in"]) + '" /><span class="u">in</span></div>' +
+      '<div class="in"><select id="' + id + '_fr" data-k="' + k + '_fr" aria-label="Sixteenths">' + FRACS.map((o) => '<option value="' + o[0] + '"' + (o[0] === String(v[k + "_fr"]) ? " selected" : "") + ">" + o[1] + "</option>").join("") + "</select></div>" +
+      "</div></div>";
+  }
   const input = f.type === "select"
     ? '<select id="' + id + '" data-k="' + f.k + '">' + f.opts.map((o) => '<option value="' + esc(o[0]) + '"' + (o[0] === v[f.k] ? " selected" : "") + ">" + esc(o[1]) + "</option>").join("") + "</select>"
-    : '<input id="' + id + '" data-k="' + f.k + '" inputmode="decimal" autocomplete="off" value="' + esc(v[f.k]) + '" />' + (f.unit ? '<span class="u">' + esc(f.unit) + "</span>" : "");
+    : '<input id="' + id + '" data-k="' + f.k + '" inputmode="' + (f.text ? "text" : "decimal") + '" autocomplete="off" value="' + esc(v[f.k]) + '" />' + (f.unit ? '<span class="u">' + esc(f.unit) + "</span>" : "");
   return '<div class="f' + (f.wide ? " wide" : "") + '"><label for="' + id + '">' + esc(f.label) + '</label><div class="in">' + input + "</div></div>";
 }
 
