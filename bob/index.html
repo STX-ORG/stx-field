@@ -137,6 +137,56 @@
     .bob-sheet-b ol, .bob-sheet-b ul { margin: 0 0 14px; padding-left: 22px; }
     .bob-sheet-b li { margin-bottom: 9px; }
     .bob-sheet-b ul li { color: var(--muted); }
+    /* Railroad specs look-up */
+    .rr { flex: none; display: inline-grid; place-items: center; min-width: 52px; height: 34px; padding: 0 8px; border-radius: 8px; color: #fff;
+      font-weight: 900; font-size: 13px; letter-spacing: .02em; box-shadow: inset 0 -2px 0 rgba(0,0,0,.18); }
+    .rr.sm { min-width: 44px; height: 28px; font-size: 12px; }
+    a.tile.man { border-left-width: 1px; }
+    a.tile span.rr { display: inline-grid; color: #fff; font-size: 13px; margin-top: 0; line-height: 1; }
+    .spec-search { display: flex; gap: 8px; margin-bottom: 10px; }
+    .spec-search input { flex: 1; min-width: 0; border: 1.5px solid var(--line); border-radius: 10px; background: #fff; font: inherit; font-size: 18px; padding: 11px 12px; color: var(--ink); outline: none; }
+    .spec-search input:focus { border-color: var(--navy); }
+    .spec-search button { border: 0; border-radius: 10px; background: var(--navy); color: #fff; font: inherit; font-weight: 800; padding: 0 14px; }
+    .rr-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+    .rr-row button { flex: none; border: 1.5px solid var(--line); background: #fff; border-radius: 999px; padding: 7px 12px; font: inherit; font-size: 13.5px; font-weight: 800; color: var(--ink); }
+    .rr-row button.on { background: var(--rr, var(--navy)); border-color: var(--rr, var(--navy)); color: #fff; }
+    .ex { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; }
+    .ex button { border: 1px dashed #9aa6b8; background: #fff; border-radius: 999px; padding: 6px 11px; font: inherit; font-size: 13.5px; color: var(--accent); font-weight: 700; }
+    .rr-group { margin-bottom: 16px; }
+    .rr-gh { display: flex; align-items: center; gap: 10px; margin: 0 2px 8px; }
+    .rr-gh b { display: block; font-size: 15px; line-height: 1.25; }
+    .rr-gh small { color: var(--muted); font-size: 12.5px; }
+    a.hit { display: block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 11px 13px; margin-bottom: 8px; }
+    a.hit:active { background: #fff; }
+    .hit-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+    .hit-h .pg { flex: none; font-size: 12px; font-weight: 800; color: #fff; background: var(--accent); border-radius: 6px; padding: 2px 7px; }
+    .hit-h b { font-size: 14.5px; line-height: 1.3; }
+    .hit-s { font-size: 14px; line-height: 1.45; color: #39424e; }
+    mark { background: #ffe08a; color: inherit; border-radius: 3px; padding: 0 1px; }
+    button.more { display: block; width: 100%; border: 1.5px solid var(--line); background: #fff; border-radius: 10px; padding: 10px; font: inherit; font-weight: 700; color: var(--accent); }
+    .man-head, .pg-top { display: flex; align-items: center; gap: 12px; }
+    .man-head b, .pg-top b { display: block; font-size: 16px; line-height: 1.3; }
+    .man-head small, .pg-top small { display: block; color: var(--muted); font-size: 13px; margin-top: 2px; }
+    .pg-top { margin: 0 2px 10px; }
+    .btn-open, .btn-find { display: block; text-align: center; text-decoration: none; border-radius: 10px; padding: 12px; font-weight: 800; margin-bottom: 8px; }
+    .btn-open { background: var(--navy); color: #fff; }
+    .btn-find { background: #fff; color: var(--navy); border: 1.5px solid var(--line); }
+    .secs a { display: flex; gap: 10px; align-items: baseline; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin-bottom: 6px; font-size: 14.5px; }
+    .secs a span { flex: 1; }
+    .secs a em { flex: none; font-style: normal; color: var(--muted); font-size: 12.5px; font-weight: 700; }
+    .pg-nav { display: flex; justify-content: space-between; align-items: center; margin: 0 0 10px; }
+    .pg-nav a { text-decoration: none; font-weight: 800; color: var(--accent); background: #fff; border: 1.5px solid var(--line); border-radius: 999px; padding: 7px 12px; font-size: 14px; }
+    .pdf-wrap { position: relative; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: auto; min-height: 220px; margin-bottom: 8px; -webkit-overflow-scrolling: touch; }
+    .pdf-wrap canvas { display: none; }
+    .pdf-wrap canvas.on { display: block; }
+    .pdf-msg { padding: 24px 16px; color: var(--muted); font-size: 14px; text-align: center; }
+    .zoom { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .zoom button { width: 42px; height: 38px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; font: inherit; font-size: 22px; font-weight: 800; color: var(--navy); }
+    .zoom span { min-width: 48px; text-align: center; font-weight: 700; color: var(--muted); font-size: 14px; }
+    .zoom a { margin-left: auto; text-decoration: none; font-weight: 800; color: #fff; background: var(--navy); border-radius: 10px; padding: 9px 12px; font-size: 14px; }
+    details.pg-text { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 10px 13px; margin-bottom: 10px; }
+    details.pg-text summary { font-weight: 800; color: var(--navy); font-size: 14.5px; }
+    details.pg-text p { font-size: 14px; line-height: 1.5; margin: 8px 0 0; white-space: pre-wrap; }
   </style>
 </head>
 <body>
@@ -152,6 +202,7 @@
     <footer>Building With Bob <span id="ver"></span> · Estimates only. Check specs and your railroad's standards.</footer>
   </div>
   <script src="booklet.js"></script>
+  <script src="specs.js"></script>
   <script src="calc.js"></script>
 </body>
 </html>

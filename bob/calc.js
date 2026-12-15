@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "4";
+const CALC_VERSION = "5";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -570,8 +570,13 @@ function tileHtml(href, title, sub) {
 // The Building With Bob menu: fold-open groups inside fold-open groups.
 function menuTree() {
   const hasBook = typeof BOOKLET !== "undefined";
-  const tree = [{ key: "calcs", title: "Calculators", kids: GROUPS.map(([g, name]) => ({ key: "g_" + g, title: name,
-    tiles: CALCS.filter((c) => c.group === g).map((c) => tileHtml(c.id, c.title, c.sub)) })) }];
+  const tree = [];
+  if (typeof SPEC_MANUALS !== "undefined") {
+    tree.push({ key: "specs", title: "Railroad Specs", tiles: [tileHtml("specs", "Look up the specs", "Search every railroad's manual. Try: csx turnout")]
+      .concat(SPEC_MANUALS.map((m) => '<a class="tile man" href="#m-' + m.id + '"><span class="rr" style="background:' + m.color + '">' + esc(m.badge) + '</span><div class="txt"><b>' + esc(m.name) + "</b><span>" + esc(m.date) + '</span></div><div class="go">›</div></a>')) });
+  }
+  tree.push({ key: "calcs", title: "Calculators", kids: GROUPS.map(([g, name]) => ({ key: "g_" + g, title: name,
+    tiles: CALCS.filter((c) => c.group === g).map((c) => tileHtml(c.id, c.title, c.sub)) })) });
   if (hasBook) {
     tree.push({ key: "book", title: BOOKLET.title, kids: BOOKLET.sections.map((sec) => ({ key: "s" + sec.n, title: sec.n + ". " + sec.title,
       tiles: PROCS.filter((p) => p.sec === sec).map((p) => tileHtml(p.id, p.num + " " + p.title, (p.steps ? p.steps.length + " steps" : (p.notes ? p.notes.length + " points" : "")))) }))
@@ -680,6 +685,9 @@ function safeResult(c, v) {
 // One entry per screen ("list" is the main Building With Bob screen). Each tip: a title, an optional
 // short intro, then steps (numbered) and/or notes (bullets). Plain text only.
 const TIPS = {
+  specs: { title: "Railroad specs", intro: "Every railroad thinks their way is the only way. Here's their book, so you can prove 'em wrong. Or right. Mostly right.",
+    steps: ["Type the railroad and what you need: csx turnout, ns ballast, bnsf derail.", "Leave the railroad off to search all of them at once.", "Tap a page to see the real page from the manual. Pinch or use + to zoom in on the drawings.", "Open full PDF if you need to read the whole section."],
+    notes: ["Typing turnout also finds switch and frog. Gage finds gauge. I taught it that.", "Check the date on the manual. Railroads update these, and the project plans win over all of it.", "The first time you open a manual it needs signal. After that it's saved on the phone."] },
   booklet: { title: "Bob's booklet", intro: "I wrote this one myself. Decades of doing it right, on one phone. Read it, then go do it.",
     notes: ["Steps are in order for a reason. Don't skip ahead because you think you know better. You don't.", "The site plans, the owning railroad's standards and your supervisor still win.", "Calculators for the job are at the bottom of the page. Use 'em."] },
   list: { title: "Welcome to Building With Bob", intro: "Yeah, it's me. The legend. Open Calculators for the math, or my booklet for how it's done. Tap me when you get stuck. You will.",
@@ -770,6 +778,7 @@ function currentTipKey() {
   const id = location.hash.slice(1);
   if (TIPS[id]) return id;
   if (typeof PROCS !== "undefined" && PROCS.some((p) => p.id === id)) return "booklet";
+  if (typeof isSpecRoute !== "undefined" && isSpecRoute(id)) return "specs";
   return "list";
 }
 function setupBob() {
@@ -795,6 +804,7 @@ function route() {
   const id = location.hash.slice(1);
   const c = CALCS.find((x) => x.id === id);
   const p = typeof PROCS !== "undefined" ? PROCS.find((x) => x.id === id) : null;
+  if (typeof specRoute !== "undefined" && specRoute(id)) { window.scrollTo(0, 0); return; }
   if (c) { showCalc(c); window.scrollTo(0, 0); }
   else if (p) { showProc(p); window.scrollTo(0, 0); }
   else showList();
