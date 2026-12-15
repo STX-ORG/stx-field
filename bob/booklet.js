@@ -20,6 +20,7 @@ const FIGS = {
     '<rect x="56" y="70" width="260" height="14" rx="2" fill="#9aa3ad" stroke="#4c5560"/><rect x="56" y="84" width="260" height="22" fill="#7d8792" stroke="#4c5560"/><rect x="56" y="106" width="260" height="11" fill="#8b949e" stroke="#4c5560"/>' +
     '<g font-size="11" font-weight="700" fill="#142033"><text x="8" y="40">STEEL RAIL</text><text x="196" y="30">RESILIENT BASEPLATE</text><text x="196" y="43">/ FASTENER</text><text x="120" y="197">CONCRETE SLAB (NO BALLAST OR TIES)</text></g>' +
     '<g stroke="#142033" stroke-width="1" fill="none"><path d="M40 44 L80 72"/><path d="M250 47 L240 122"/><path d="M200 186 L196 172"/></g></svg>',
+  fanning: '<svg viewBox="0 0 360 236" role="img" aria-label="Ties fan on a curve: tie spacing is measured on the high (outside) rail; the low rail spacing comes out shorter" font-family="-apple-system,Segoe UI,Roboto,sans-serif"><g fill="#7a5a3c" stroke="#4e3824"><path d="M53.4 192.4 L34.0 69.9 L43.8 68.3 L63.2 190.8 Z"/><path d="M93.7 186.8 L80.7 63.5 L90.7 62.4 L103.7 185.8 Z"/><path d="M134.3 183.3 L127.8 59.5 L137.8 59.0 L144.3 182.8 Z"/><path d="M175.0 182.0 L175.0 58.0 L185.0 58.0 L185.0 182.0 Z"/><path d="M215.7 182.8 L222.2 59.0 L232.2 59.5 L225.7 183.3 Z"/><path d="M256.3 185.8 L269.3 62.4 L279.3 63.5 L266.3 186.8 Z"/><path d="M296.8 190.8 L316.2 68.3 L326.0 69.9 L306.6 192.4 Z"/></g><path d="M19.6 94.7 A880 880 0 0 1 340.4 94.7" fill="none" stroke="#4c5560" stroke-width="6"/><path d="M34.2 173.4 A800 800 0 0 1 325.8 173.4" fill="none" stroke="#4c5560" stroke-width="6"/><g stroke="#c49a36" stroke-width="1.5" stroke-dasharray="4 4" fill="none"><path d="M58.3 191.6 L92.4 406.9"/><path d="M301.7 191.6 L267.6 406.9"/></g><path d="M180.0 50.0 A910 910 0 0 1 227.6 51.2" fill="none" stroke="#1d5a2c" stroke-width="2.5"/><circle cx="180.0" cy="50.0" r="3" fill="#1d5a2c"/><circle cx="227.6" cy="51.2" r="3" fill="#1d5a2c"/><text x="203.8" y="44.3" text-anchor="middle" font-size="11" font-weight="800" fill="#1d5a2c">19 1/2" (measure here)</text><path d="M180.0 190.0 A770 770 0 0 1 220.3 191.1" fill="none" stroke="#a33a1f" stroke-width="2.5"/><circle cx="180.0" cy="190.0" r="3" fill="#a33a1f"/><circle cx="220.3" cy="191.1" r="3" fill="#a33a1f"/><text x="200.2" y="204.3" text-anchor="middle" font-size="11" font-weight="800" fill="#a33a1f">a little less</text><g font-size="11" font-weight="800" fill="#142033"><text x="6" y="22">HIGH (OUTSIDE) RAIL</text><text x="6" y="214">LOW (INSIDE) RAIL</text><text x="354" y="231" text-anchor="end" fill="#8a6a1c">ties point to the center of the curve ↓</text></g></svg>',
 };
 const BOOKLET = {
   title: "Bob's Track Procedures",
@@ -112,6 +113,18 @@ const BOOKLET = {
         "Tamp ballast thoroughly under both rails.",
         "Clean up all old ties and pieces and put them in the designated area.",
       ] },
+      { id: "p43", title: "Tie spacing on curves (fanning)", related: ["ties", "curve"], fig: "fanning",
+        intro: "On a curve the ties fan out like spokes on a wheel. Every tie points at the center of the curve, so the space between ties is wider on the high (outside) rail than on the low (inside) rail.", steps: [
+        "Mark the tie spacing on the high (outside) rail. That's the rail you measure on, the same rail you string line.",
+        "Set each tie square to the high rail, pointing at the center of the curve.",
+        "Don't measure the same spacing on the low rail. Let it come out a little short; that's the fan.",
+        "Keep marking off the high rail all the way through the curve, spirals included.",
+      ], notes: [
+        "Why the high side? Space the ties evenly on the low rail instead and the high rail gaps open up, and the ties walk out of square. On a 10 degree curve at 19 1/2\" that's about 3/16\" per tie, close to 4\" over a 39 ft rail.",
+        "How much shorter is the low rail spacing? At 19 1/2\" on the high rail: about 1/16\" per tie on a 4 degree curve, 1/8\" on a 7 degree, 3/16\" on a 10 degree.",
+        "String lining: you string the high rail too, so tie marks, stations and line all come off the same rail. When you throw a curve, the ties should still point at the center when you're done.",
+        "Crossings and other special work on a curve: mark both rails (see 6.3).",
+      ] },
     ] },
     { n: 5, title: "Rail: Installation & Replacement", procs: [
       { id: "p51", title: "New track installation", related: ["ties", "rail", "railtemp"], steps: [
@@ -171,6 +184,15 @@ const BOOKLET = {
         "Regulate the track or hand dress, and remove all debris before installing the timber, concrete panel or cattle guard crossing surface. Install rubber flange if required. Concrete panels or timber: drill holes, set and lag down. Cattle guard: set plates in the center, place the rails and spike down.",
         "Apply asphalt or concrete if needed.",
       ] },
+      { id: "p63", title: "Crossings on curves", related: ["ties", "superel", "stations"], fig: "fanning",
+        intro: "The big one: on a curve, mark the tie spacing on BOTH rails. The ties fan toward the center of the curve, so the spacing on the low rail is shorter than on the high rail.", steps: [
+        "Check the plans and the railroad's crossing standard for curves before you order panels or ties.",
+        "Mark the high rail at the crossing tie spacing.",
+        "Mark the low rail too, with each mark lined up so the tie points at the center of the curve. Don't just tape the same spacing on the low rail.",
+        "Make sure the panel ends and fastener locations land on ties on both rails.",
+        "Hold the superelevation through the crossing as designed, and make sure the road profile on the plans matches it.",
+        "Surface, line and gage the track through the crossing before the panels go in. You can't get to it after.",
+      ], after: "Bob says: one rail marked on a curve crossing and your panels won't sit right. Mark both." },
     ] },
     { n: 7, title: "Direct Fixation Track", procs: [
       { id: "p71", title: "Direct fixation track", fig: "directFix", intro: "Used in tunnels, on bridges, on transit systems, or anywhere ballast is impractical. Resilient fasteners on a concrete slab, with no ballast or ties.", steps: [
@@ -200,6 +222,66 @@ const BOOKLET = {
         "Measure gage 5/8\" below TOR (no more than 1/4\" of variance should be acceptable), TOR elevations and alignment within 1\", and geometry against FRA class limits.",
         "Document all work with pictures and, when needed, get the railroad's acceptance before placing the track in service.",
       ] },
+    ] },
+    { n: 10, title: "Rail Saw & Rail Drill", procs: [
+      { id: "p101", title: "Rail saw: before you start", intro: "Husqvarna K 1270 Rail, 16\" blade, with the RA 10 rail fixture. Read the operator's manual before you run it.", steps: [
+        "Job briefing done and track protection in place before anyone fouls the track.",
+        "PPE: hard hat, safety glasses with a face shield over them, hearing protection, chaps, heavy gloves and steel-toe boots. No synthetic clothing; sparks melt it.",
+        "Check the blade: rail-cutting abrasive blade only, 16\", rated at or above the speed on the blade guard. No cracks or chips. Hang it on a finger and tap it: a clear ring is good, a dull thud means scrap it.",
+        "Tighten the blade bolt to 18.5 ft-lb.",
+        "Blade guard on and not cracked. Never run it without the guard.",
+        "Fuel: 50:1 two-stroke mix, 87 octane or better, no more than 10% ethanol, mixed less than a month ago. Fuel up, wipe any spills, and move at least 10 ft away before starting.",
+        "Fire watch: assign one person with a fire extinguisher before the first cut. Check for dry grass, brush and ties where the sparks will land.",
+      ], after: "Bob says: the blade doesn't care how good you are. Check it every time." },
+      { id: "p102", title: "Rail saw: starting it", steps: [
+        "Push in the decompression valve.",
+        "Stop switch to the run position.",
+        "Cold start: choke all the way out, then press the purge bulb about 6 times. Warm start: choke out, then back in, and skip the bulb.",
+        "Saw on the ground. Left hand on the front handle, right foot in the bottom of the rear handle.",
+        "Pull the rope slowly until it catches, then pull hard and fast. Don't wrap it around your hand and don't let it snap back.",
+        "When it fires, push the choke in, then squeeze the throttle to drop it to idle.",
+        "New blade: run it at full speed for 1 minute with everyone out of line with the blade.",
+      ] },
+      { id: "p103", title: "Rail saw: making the cut", related: ["railtemp"], steps: [
+        "Clamp the RA 10 rail fixture on the rail first and tighten its handle all the way. Then mount the saw, right side against the fixture.",
+        "Line the blade up on your mark with the cutting guide.",
+        "Bring it to full throttle, ease off until the blade runs smooth, start the cut, then go back to full throttle and hold it there until the cut is done.",
+        "Rock the saw slightly back and forth. Less blade on the rail means less glazing.",
+        "Cut in three parts: head, web, base.",
+        "Can't finish from one side? Stop the engine, flip the saw to the left side of the fixture, center the blade in the cut and finish.",
+        "A cut takes about 1 to 1 1/2 minutes depending on rail weight. Much longer means a glazed blade or bad technique.",
+        "Stop switch off. Let the blade coast to a stop on its own. Take the saw off, then the fixture.",
+        "Fire watch stays on until the sparks and anything they hit are out cold.",
+      ], after: "Bob says: rock it a little and let the blade do the work, not your back." },
+      { id: "p104", title: "Rail saw: safety", notes: [
+        "Kickback: never cut with the top part of the blade. Stand off to the side, not behind the blade. Both hands on the saw. Push straight, never sideways.",
+        "Rail under stress (especially CWR): follow the railroad's procedure for cutting rail. A rail in tension can pull apart when the cut opens, and a rail in compression closes on the blade and throws the saw.",
+        "Support the rail so the cut opens instead of closing on the blade.",
+        "No water with abrasive blades.",
+        "Don't carry or move the saw while the blade is spinning.",
+        "Don't carry the saw from rail to rail with the fixture still on it. The fixture is a precision tool.",
+        "Face shield, chaps and fire watch every cut. No exceptions.",
+      ] },
+      { id: "p105", title: "Rail drill: setup and starting", intro: "Trak-Star RailBoss 2-speed gas rail drill (RB2SPD) with Twister bits. Read the operator's manual before you run it.", steps: [
+        "Put on the shoes that fit the rail section you're drilling.",
+        "Install the Twister bit with the engine off and the plug wire off. Put the pilot through the bit, line the flat up with the roll pin and twist clockwise to lock it. Don't push in the pilot pin while you do this.",
+        "Coolant: Trak-Star RotaMagic mixed 10:1 with water. Never straight water or windshield washer fluid; it damages the drill. Pump the bottle about 20 times, hook it up and open the valve. Push the pilot in about 1/4\" to check the flow, and stay out of the spray.",
+        "Pick the speed for your bit: 150 RPM for black Twister bits, 350 RPM for carbide Twister bits.",
+        "Clamp it: set the drill on the rail base with the shoes on the base taper, close the clamp to the web, lift the back of the drill to seat the shoes, then tighten. You should see a small gap between the top of the shoe and the rail. Bad clamping is the number one bit killer.",
+        "Locate the hole pattern by measuring the joint bars you're installing: measure center to center of the bar's holes and from the center of the bar to the first hole on each side. Transfer that to the rail from the rail end, allowing for half the joint gap, and mark each hole center on the web. Double-check against the plans or the railroad's bolt hole spacing, and use the template that matches if you have one.",
+        "Start the Honda engine: check the oil first, engine switch ON, choke on (off for a warm start), throttle at idle. Pull the rope slowly until it catches, then one full hard pull. Throttle to run.",
+      ] },
+      { id: "p106", title: "Rail drill: drilling and safety", steps: [
+        "Start the feed gently until all the teeth are cutting, then feed at a steady rate. Don't stop partway and don't let off the feed, even to change your grip. Feeding too slow is the number two bit killer.",
+        "When it breaks through, back the bit out with the feed handle. The slug kicks out hot, so keep everyone out of its path.",
+        "Throttle to idle, then switch off. Unclamp and clean the chips off the bit and shoes before the next hole.",
+        "Slug stuck? Plug wire off and coolant off, then flip it out with a screwdriver between the slug and the bit. Don't pry hard.",
+      ], notes: [
+        "Safety glasses on. Hands off the quill and the bit.",
+        "Run it outdoors only. The muffler gets hot.",
+        "Never clamp it on a live third rail.",
+        "Gas off before you move it. Plug wire off before you change bits.",
+      ], after: "Bob says: steady feed, no stopping. You stop halfway, the bit dies and I hear about it." },
     ] },
   ],
 };

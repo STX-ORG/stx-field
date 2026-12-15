@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "5";
+const CALC_VERSION = "6";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -688,6 +688,10 @@ const TIPS = {
   specs: { title: "Railroad specs", intro: "Every railroad thinks their way is the only way. Here's their book, so you can prove 'em wrong. Or right. Mostly right.",
     steps: ["Type the railroad and what you need: csx turnout, ns ballast, bnsf derail.", "Leave the railroad off to search all of them at once.", "Tap a page to see the real page from the manual. Pinch or use + to zoom in on the drawings.", "Open full PDF if you need to read the whole section."],
     notes: ["Typing turnout also finds switch and frog. Gage finds gauge. I taught it that.", "Check the date on the manual. Railroads update these, and the project plans win over all of it.", "The first time you open a manual it needs signal. After that it's saved on the phone."] },
+  saw: { title: "Running the rail saw", intro: "That saw will cut rail in a minute and your leg in less. Respect it.",
+    notes: ["Face shield, chaps, fire watch. Every cut. I don't want to hear 'just one quick cut.'", "Glazed blade? You're forcing it. Rock it and let it cut.", "CWR: do it the railroad's way. Rail that's pulling or pushing will make a fool out of you fast."] },
+  drill: { title: "Running the rail drill", intro: "Clamp it right and feed it steady. That's the whole secret, and now you know it.",
+    notes: ["Black bits at 150, carbide at 350. Wrong speed and you're buying bits.", "Coolant is RotaMagic 10:1. Water out of the jug ruins the drill.", "Clean chips off the shoes every hole or your next one's crooked."] },
   booklet: { title: "Bob's booklet", intro: "I wrote this one myself. Decades of doing it right, on one phone. Read it, then go do it.",
     notes: ["Steps are in order for a reason. Don't skip ahead because you think you know better. You don't.", "The site plans, the owning railroad's standards and your supervisor still win.", "Calculators for the job are at the bottom of the page. Use 'em."] },
   list: { title: "Welcome to Building With Bob", intro: "Yeah, it's me. The legend. Open Calculators for the math, or my booklet for how it's done. Tap me when you get stuck. You will.",
@@ -713,7 +717,7 @@ const TIPS = {
     notes: ["1.4 tons per yard is typical for granite. Ask the quarry for theirs.", "Surfacing raise: plan stone off your biggest lift, not the average."] },
   curve: { title: "String lining a curve", intro: "Sixty-two feet of string and a tape. That's all a real track man needs to read a curve.",
     steps: ["Work off the outside (high) rail.", "Mark stations every 31 feet along the rail.", "Stretch the string tight on the gauge side, 5/8\" below the top of the rail, from one station to the station 62 feet away.", "At the middle station, measure from the string to the gauge side of the rail. That's your mid-ordinate.", "Punch it into Measured mid-ordinate. On a 62-foot string, each inch is about one degree. Easy."],
-    notes: ["A good curve reads about the same at every station. Spirals change a little each station.", "Windy? Wait it out. A flapping string lies."] },
+    notes: ["A good curve reads about the same at every station. Spirals change a little each station.", "Windy? Wait it out. A flapping string lies.", "Ties fan on a curve: they point at the center, so the spacing is wider on the high rail. Mark tie spacing on the high rail, same rail you string."] },
   superel: { title: "Superelevation", intro: "Elevation's what keeps the train on the rail and your name off a report.",
     steps: ["Measure elevation with a track level at each station on the curve.", "Elevation goes on the outside (high) rail. Yes, every time.", "Run it off even through the spiral, not all at once at the end of the curve."],
     notes: ["Your railroad sets the elevation and speed for each curve. This is for checking.", "More than 3 in of unbalance needs approved equipment."] },
@@ -777,6 +781,8 @@ function bobTipsHtml(t) {
 function currentTipKey() {
   const id = location.hash.slice(1);
   if (TIPS[id]) return id;
+  if (/^p10[1-4]$/.test(id)) return "saw";
+  if (/^p10[56]$/.test(id)) return "drill";
   if (typeof PROCS !== "undefined" && PROCS.some((p) => p.id === id)) return "booklet";
   if (typeof isSpecRoute !== "undefined" && isSpecRoute(id)) return "specs";
   return "list";
