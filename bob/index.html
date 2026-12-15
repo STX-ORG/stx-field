@@ -35,6 +35,27 @@
     header h1 { margin: 4px 0 0; font-size: 26px; line-height: 1.15; }
     main { flex: 1; padding: 14px 14px 24px; }
     .cat { margin-bottom: 12px; }
+    .cat > .cat-b { display: none; margin-top: 10px; }
+    .cat.open > .cat-b { display: block; }
+    .cat.lvl2 { margin-left: 10px; margin-bottom: 10px; }
+    .cat.lvl2 > .cat-h { background: #fff; color: var(--navy); border: 1.5px solid var(--line); font-size: 16px; padding: 13px 14px; }
+    .cat.lvl2 > .cat-h .cat-n { background: #eef1f6; color: var(--navy); }
+    .cat.lvl2 > .cat-b > .tiles { margin-left: 6px; }
+    .card.proc { font-size: 16px; line-height: 1.5; }
+    .card.proc p { margin: 0 0 12px; }
+    .card.proc .lead { font-weight: 600; }
+    .card.proc .by { color: var(--muted); font-size: 14px; }
+    .card.proc h3 { font-size: 15px; margin: 6px 0 8px; color: var(--navy); }
+    .card.proc ol.steps { margin: 0; padding-left: 0; list-style: none; counter-reset: st; }
+    .card.proc ol.steps li { counter-increment: st; position: relative; padding: 10px 0 10px 42px; border-top: 1px solid var(--line); }
+    .card.proc ol.steps li:first-child { border-top: 0; }
+    .card.proc ol.steps li::before { content: counter(st); position: absolute; left: 0; top: 9px; width: 30px; height: 30px; border-radius: 50%;
+      background: var(--navy); color: #fff; font-weight: 800; font-size: 14px; display: grid; place-items: center; }
+    .card.proc ul { margin: 0 0 12px; padding-left: 20px; }
+    .card.proc ul li { margin-bottom: 7px; }
+    .fig { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; margin: 0 0 12px; }
+    .fig svg { display: block; width: 100%; height: auto; }
+    h2.relh { margin: 16px 4px 8px; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
     .cat-h { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; border-radius: 12px; background: var(--navy); color: #fff;
       padding: 15px 16px; font: inherit; font-size: 18px; font-weight: 800; text-align: left; }
     .cat-h:active { background: #163259; }
@@ -42,8 +63,7 @@
     .cat-n { font-size: 13px; font-weight: 700; background: rgba(255,255,255,.16); border-radius: 999px; padding: 3px 9px; }
     .chev { font-size: 26px; line-height: 1; transition: transform .15s; color: var(--brass); }
     .cat.open .chev { transform: rotate(90deg); }
-    .cat .tiles { display: none; margin-top: 10px; }
-    .cat.open .tiles { display: grid; gap: 10px; }
+    .tiles { display: grid; gap: 10px; }
     .ftin { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
     a.tile { display: flex; align-items: center; gap: 14px; text-decoration: none; color: var(--ink); background: var(--card);
       border: 1px solid var(--line); border-left: 5px solid var(--accent); border-radius: 12px; padding: 13px 14px;
@@ -101,7 +121,8 @@
       transform: translate(-50%, 105%); transition: transform .2s; background: var(--card); border-radius: 18px 18px 0 0;
       padding: 0 0 calc(18px + env(safe-area-inset-bottom)); box-shadow: 0 -8px 30px rgba(0,0,0,.25); }
     body.bob-open .bob-back { opacity: 1; pointer-events: auto; }
-    body.bob-open .bob-sheet { transform: translate(-50%, 0); }
+    .bob-sheet { visibility: hidden; }
+    body.bob-open .bob-sheet { transform: translate(-50%, 0); visibility: visible; }
     body.bob-open .bob-btn { display: none; }
     .bob-sheet-h { position: sticky; top: 0; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: var(--navy); color: #fff; }
     .bob-sheet-h img { width: 54px; height: 54px; border-radius: 50%; background: #e9eef6; border: 2px solid #fff; object-fit: cover; object-position: center 8%; flex: none; }
@@ -130,6 +151,7 @@
     <main id="main"></main>
     <footer>Building With Bob <span id="ver"></span> · Estimates only. Check specs and your railroad's standards.</footer>
   </div>
+  <script src="booklet.js"></script>
   <script src="calc.js"></script>
 </body>
 </html>

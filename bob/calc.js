@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "3";
+const CALC_VERSION = "4";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -218,8 +218,8 @@ const CALCS = [
           ["Tons per mile at this section", fmtInt((tons / L) * 5280)],
           ["100-ton hopper cars", fmt(tons / 100, 1)],
         ],
-        note: v.mode === "raise" ? "Raise estimate covers the tie length plus shoulders. Add for waste and settling." :
-          "Ballast to top of tie with full cribs, sloped shoulders. Add for waste and settling. 1.4 tons per yard is typical for granite ballast; use your supplier's number when you have it.",
+        note: v.mode === "raise" ? "Raise estimate covers the tie length plus shoulders. Ballast will make or break a job: order close to this, don't over-order." :
+          "Ballast to top of tie with full cribs, sloped shoulders. Ballast will make or break a job: order close to this and conserve it. 1.4 tons per yard is typical for granite ballast; use your supplier's number when you have it.",
       };
     },
   },
@@ -564,23 +564,61 @@ const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const HOME_ICON = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
 
+function tileHtml(href, title, sub) {
+  return '<a class="tile" href="#' + href + '"><div class="txt"><b>' + esc(title) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '</div><div class="go">›</div></a>';
+}
+// The Building With Bob menu: fold-open groups inside fold-open groups.
+function menuTree() {
+  const hasBook = typeof BOOKLET !== "undefined";
+  const tree = [{ key: "calcs", title: "Calculators", kids: GROUPS.map(([g, name]) => ({ key: "g_" + g, title: name,
+    tiles: CALCS.filter((c) => c.group === g).map((c) => tileHtml(c.id, c.title, c.sub)) })) }];
+  if (hasBook) {
+    tree.push({ key: "book", title: BOOKLET.title, kids: BOOKLET.sections.map((sec) => ({ key: "s" + sec.n, title: sec.n + ". " + sec.title,
+      tiles: PROCS.filter((p) => p.sec === sec).map((p) => tileHtml(p.id, p.num + " " + p.title, (p.steps ? p.steps.length + " steps" : (p.notes ? p.notes.length + " points" : "")))) }))
+      .concat([{ key: "about", title: "About Bob's booklet", tiles: [tileHtml("pabout", "Disclaimer & references", "Read this first")] }]) });
+  }
+  return tree;
+}
+function countTiles(n) { return n.tiles ? n.tiles.length : n.kids.reduce((a, k) => a + countTiles(k), 0); }
+function nodeHtml(n, level, open) {
+  return '<section class="cat lvl' + level + (open[n.key] ? " open" : "") + '" data-g="' + n.key + '"><button type="button" class="cat-h" aria-expanded="' + !!open[n.key] + '">' +
+    '<span class="cat-t">' + esc(n.title) + '</span><span class="cat-n">' + countTiles(n) + '</span><span class="chev">›</span></button>' +
+    '<div class="cat-b">' + (n.kids ? n.kids.map((k) => nodeHtml(k, level + 1, open)).join("") : '<div class="tiles">' + n.tiles.join("") + "</div>") + "</div></section>";
+}
 function showList() {
   $("#title").textContent = "Building With Bob"; $("#kicker").textContent = "STX Field";
   const back = $("#back"); back.href = "../"; back.innerHTML = HOME_ICON; back.setAttribute("aria-label", "STX Home");
   const open = STORE._open || {};
-  $("#main").innerHTML = GROUPS.map(([g, name]) => {
-    const list = CALCS.filter((c) => c.group === g);
-    return '<section class="cat' + (open[g] ? " open" : "") + '" data-g="' + g + '"><button type="button" class="cat-h" aria-expanded="' + !!open[g] + '">' +
-      '<span class="cat-t">' + esc(name) + '</span><span class="cat-n">' + list.length + '</span><span class="chev">›</span></button>' +
-      '<div class="tiles">' + list.map((c) => '<a class="tile" href="#' + c.id + '"><div class="txt"><b>' + esc(c.title) +
-        "</b><span>" + esc(c.sub) + '</span></div><div class="go">›</div></a>').join("") + "</div></section>";
-  }).join("");
+  $("#main").innerHTML = menuTree().map((n) => nodeHtml(n, 1, open)).join("");
   $("#main").querySelectorAll(".cat-h").forEach((b) => b.addEventListener("click", () => {
     const sec = b.parentElement, g = sec.dataset.g, on = !sec.classList.contains("open");
     sec.classList.toggle("open", on); b.setAttribute("aria-expanded", on);
     STORE._open = Object.assign({}, STORE._open, { [g]: on }); saveStore();
   }));
   window.scrollTo(0, 0);
+}
+
+// A page from Bob's booklet.
+function showProc(p) {
+  $("#title").textContent = (p.num ? p.num + " " : "") + p.title; $("#kicker").textContent = p.about ? "Bob's booklet" : "Section " + p.sec.n + ": " + p.sec.title;
+  const back = $("#back"); back.href = "#"; back.textContent = "‹"; back.setAttribute("aria-label", "Back to the menu");
+  const li = (x) => "<li>" + esc(x) + "</li>";
+  let h = "";
+  if (p.about) {
+    h = '<div class="card proc"><p class="by">' + esc(BOOKLET.by) + "</p>" + BOOKLET.disclaimer.map((x) => "<p>" + esc(x) + "</p>").join("") +
+      '<h3>Key references</h3><ul>' + BOOKLET.references.map(li).join("") + "</ul></div>";
+  } else {
+    h = '<div class="card proc">' + (p.intro ? '<p class="lead">' + esc(p.intro) + "</p>" : "") +
+      (p.fig && FIGS[p.fig] ? '<div class="fig">' + FIGS[p.fig] + "</div>" : "") +
+      (p.notes && p.steps ? "<ul>" + p.notes.map(li).join("") + "</ul>" : "") +
+      (p.steps ? (p.stepsTitle ? "<h3>" + esc(p.stepsTitle) + "</h3>" : "") + '<ol class="steps">' + p.steps.map(li).join("") + "</ol>" : "") +
+      (p.notes && !p.steps ? "<ul>" + p.notes.map(li).join("") + "</ul>" : "") +
+      (p.after ? '<p class="lead">' + esc(p.after) + "</p>" : "") + "</div>";
+    const rel = (p.related || []).map((id) => CALCS.find((c) => c.id === id)).filter(Boolean);
+    if (rel.length) h += '<h2 class="relh">Calculators for this job</h2><div class="tiles">' + rel.map((c) => tileHtml(c.id, c.title, c.sub)).join("") + "</div>";
+    h += '<p class="note" style="margin-top:14px">General guide from Bob\'s booklet. Follow the site plans, the owning railroad\'s standards and your supervisor.</p>';
+  }
+  $("#main").innerHTML = h;
 }
 
 function fieldHtml(f, v) {
@@ -642,7 +680,9 @@ function safeResult(c, v) {
 // One entry per screen ("list" is the main Building With Bob screen). Each tip: a title, an optional
 // short intro, then steps (numbered) and/or notes (bullets). Plain text only.
 const TIPS = {
-  list: { title: "Welcome to Building With Bob", intro: "Yeah, it's me. The legend. Pick a group, pick a calculator, and tap me when you get stuck. You will.",
+  booklet: { title: "Bob's booklet", intro: "I wrote this one myself. Decades of doing it right, on one phone. Read it, then go do it.",
+    notes: ["Steps are in order for a reason. Don't skip ahead because you think you know better. You don't.", "The site plans, the owning railroad's standards and your supervisor still win.", "Calculators for the job are at the bottom of the page. Use 'em."] },
+  list: { title: "Welcome to Building With Bob", intro: "Yeah, it's me. The legend. Open Calculators for the math, or my booklet for how it's done. Tap me when you get stuck. You will.",
     notes: ["Every calculator remembers your last numbers on this phone. Unlike you, it doesn't forget.", "Reset to typical values puts the starting numbers back.", "These are estimates. The spec, the engineer and your railroad's standards win. Then me."] },
   stations: { title: "Setting up the laser and grade rod", intro: "I've shot more grade than you've had hot dinners. Do it my way and do it once. And nobody fouls the track until the job briefing's done and protection is in place.",
     steps: [
@@ -660,8 +700,8 @@ const TIPS = {
       "Keep the tripod away from running equipment. Vibration can set off the alarm.",
       "Set the receiver on its fine accuracy for grade work, and keep a spare battery for both. Dead laser, dead day.",
       "Decimal rod? Feet & inches will turn it into a tape reading so you don't have to do math in your head. I know.", "0.01 ft on the rod is about 1/8 inch."] },
-  ballast: { title: "Ballast", intro: "Stone's cheap. Coming back because you ran short isn't.",
-    steps: ["Check the spec for depth under tie, shoulder and slope before you order.", "Order about 10% over this number for waste and settling.", "Unload hopper cars on the move and spread it even. Don't dump a mountain in one spot and call it a day."],
+  ballast: { title: "Ballast", intro: "Ballast will make or break a job. Don't over-order it, and don't waste a rock of it.",
+    steps: ["Check the spec for depth under tie, shoulder and slope before you order.", "Order close to this number. Extra ballast sitting on the right of way is money we threw away.", "Unload hopper cars on the move and put it where it's needed. Don't dump a mountain in one spot and call it a day.", "Conserve it: dress it, don't bury the ties in it. Any left over goes where the next job needs it."],
     notes: ["1.4 tons per yard is typical for granite. Ask the quarry for theirs.", "Surfacing raise: plan stone off your biggest lift, not the average."] },
   curve: { title: "String lining a curve", intro: "Sixty-two feet of string and a tape. That's all a real track man needs to read a curve.",
     steps: ["Work off the outside (high) rail.", "Mark stations every 31 feet along the rail.", "Stretch the string tight on the gauge side, 5/8\" below the top of the rail, from one station to the station 62 feet away.", "At the middle station, measure from the string to the gauge side of the rail. That's your mid-ordinate.", "Punch it into Measured mid-ordinate. On a 62-foot string, each inch is about one degree. Easy."],
@@ -702,6 +742,20 @@ const BOB_QUIPS = [
   "Need help, or just wanted to see this beard up close?",
   "If it was easy, they wouldn't need me.",
   "Hurry up and read this. Break's over.",
+  // Bob Adams facts (what we used to say about Chuck Norris over the radio)
+  "Bob Adams doesn't need a tamper. He stares at the ballast until it packs itself.",
+  "Bob Adams doesn't need a string line. The rail lines up out of respect.",
+  "Bob Adams drives a spike in one swing. The second swing is a warning to the next spike.",
+  "Rail doesn't sun kink on Bob Adams' track. It's afraid to move.",
+  "Bob Adams once gaged a mile of track by eye. 4' 8 1/2\" the whole way.",
+  "The laser level checks with Bob Adams before it beeps on grade.",
+  "Bob Adams doesn't need a rail thermometer. The rail tells him how hot it is.",
+  "Bob Adams counted to infinity. Twice. In ties.",
+  "Bob Adams' beard passed FRA inspection before the track did.",
+  "Bob Adams doesn't measure twice. He measures once and the rail cuts itself to fit.",
+  "Superelevation is just the track standing up straighter when Bob Adams walks by.",
+  "Bob Adams can throw a switch with a look. He uses the handle so you feel useful.",
+  "Bob Adams' tape measure only reads in exact.",
 ];
 const BOB_TAGS = ["Need Bob?"];
 const BOB_IMG = "bob.svg";
@@ -712,7 +766,12 @@ function bobTipsHtml(t) {
     (t.steps ? "<ol>" + t.steps.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ol>" : "") +
     (t.notes ? "<ul>" + t.notes.map((x) => "<li>" + esc(x) + "</li>").join("") + "</ul>" : "") + "</div>";
 }
-function currentTipKey() { const id = location.hash.slice(1); return TIPS[id] ? id : (CALCS.some((c) => c.id === id) ? null : "list"); }
+function currentTipKey() {
+  const id = location.hash.slice(1);
+  if (TIPS[id]) return id;
+  if (typeof PROCS !== "undefined" && PROCS.some((p) => p.id === id)) return "booklet";
+  return "list";
+}
 function setupBob() {
   if (document.getElementById("bobBtn")) return;
   const btn = document.createElement("button");
@@ -735,7 +794,10 @@ function setupBob() {
 function route() {
   const id = location.hash.slice(1);
   const c = CALCS.find((x) => x.id === id);
-  if (c) { showCalc(c); window.scrollTo(0, 0); } else showList();
+  const p = typeof PROCS !== "undefined" ? PROCS.find((x) => x.id === id) : null;
+  if (c) { showCalc(c); window.scrollTo(0, 0); }
+  else if (p) { showProc(p); window.scrollTo(0, 0); }
+  else showList();
 }
 
 if (typeof window !== "undefined" && typeof document !== "undefined" && document.getElementById("main")) {

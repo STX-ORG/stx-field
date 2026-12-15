@@ -8,7 +8,7 @@ One phone app for STX supervisors and foremen. It opens to a home screen with fi
 | **Daily Report** | Daily Project Summary → PDF to reports@stxrailroad.com | `daily/` |
 | **Visa Summary** | Code Synovus Visa charges, attach receipts → one packet PDF | `visa/` (built from `source/visa/`) |
 | **Material Transfer** | Inventory transfers and bills of lading → PDF to materials@stxrailroad.com | `material/` (built from the `stx-material-transfer` repo) |
-| **Building With Bob** | Calculators in three fold-open groups. Surfacing & ballast: station take-off, ballast, superelevation, curves, grade. Rail & materials: ties & hardware, rail weight, rail temperature, stone & fill. General construction: unit conversions, feet & inches, concrete, area & volume. Tap Bob (bottom right) for tips on the screen you're on | `bob/` (`bob/calc.js` holds every calculator and Bob's tips in `TIPS` / `BOB_QUIPS`; `bob/bob.svg` is his picture) |
+| **Building With Bob** | Calculators in three fold-open groups. Surfacing & ballast: station take-off, ballast, superelevation, curves, grade. Rail & materials: ties & hardware, rail weight, rail temperature, stone & fill. General construction: unit conversions, feet & inches, concrete, area & volume. Calculators sit under one Calculators dropdown. Bob's Track Procedures (from Bob Adams' procedures booklet, in `bob/booklet.js`) has a dropdown per booklet section. Tap Bob (bottom right) for tips on the screen you're on | `bob/` (`bob/calc.js` holds every calculator and Bob's tips in `TIPS` / `BOB_QUIPS`; `bob/bob.svg` is his picture) |
 
 Live at **https://stx-org.github.io/stx-field/**
 
