@@ -1,6 +1,6 @@
 # STX Field
 
-One phone app for STX supervisors and foremen. It opens to a home screen with five buttons:
+One phone app for STX supervisors and foremen. It opens to a home screen with six buttons:
 
 | Button | What it is | Folder |
 |---|---|---|
@@ -8,13 +8,14 @@ One phone app for STX supervisors and foremen. It opens to a home screen with fi
 | **Daily Report** | Daily Project Summary → PDF to reports@stxrailroad.com | `daily/` |
 | **Visa Summary** | Code Synovus Visa charges, attach receipts → one packet PDF | `visa/` (built from `source/visa/`) |
 | **Material Transfer** | Inventory transfers and bills of lading → PDF to materials@stxrailroad.com | `material/` (built from the `stx-material-transfer` repo) |
+| **Separation from Employment** | Termination form (employee, reason, rehire, comments, two drawn signatures, office-use section). Every field outside Office Use Only is required. Makes a PDF matching the paper STX form and emails it: share sheet on phones (PDF attached), download + pre-addressed email on computers. Defaults: To hr@stxrailroad.com, Cc pm@stxrailroad.com | `separation/` (one file, `separation/index.html`; no service worker of its own, the home screen's `sw.js` caches it) |
 | **Building With Bob** | Calculators in three fold-open groups. Surfacing & ballast: station take-off, ballast, superelevation, curves, grade. Rail & materials: ties & hardware, rail weight, rail temperature, stone & fill. General construction: unit conversions, feet & inches, concrete, area & volume. Calculators sit under one Calculators dropdown. Bob's Track Procedures (from Bob Adams' procedures booklet, in `bob/booklet.js`) has a dropdown per booklet section. Railroad Specs (top dropdown) searches the railroads' sidetrack manuals (CSX, NS, BNSF, CN, CPKC, G&W, OmniTRAX, Conrail, FRA): type "csx turnout" and it lists the CSX pages about turnouts, then shows the real PDF page. Tap Bob (bottom right) for tips on the screen you're on | `bob/` (`bob/calc.js` holds every calculator and Bob's tips in `TIPS` / `BOB_QUIPS`; `bob/bob.svg` is his picture; `bob/specs.js` is the specs look-up; the manual PDFs and `specs-index.js`, their page text built with pdftotext and OCR, are in `bob/specs/`) |
 
 Live at **https://stx-org.github.io/stx-field/**
 
 The home screen also shows:
 - **"Good morning, [first name]"** using the name already saved in Tool Trailer or Daily Report (or Visa).
-- **Unfinished work** on each button: an inspection in progress, unsent daily drafts, Visa charges still to code, Material Transfer drafts not issued. Otherwise it shows the last one done.
+- **Unfinished work** on each button: an inspection in progress, unsent daily drafts, Visa charges still to code, Material Transfer drafts not issued, a separation form not sent. Otherwise it shows the last one done.
 - **Help:** Call or Text Matthew Pitsenbarger (470-755-4860).
 - **Version** at the bottom, and a green **"new version is ready → Update"** bar when you push a change.
 
@@ -39,6 +40,7 @@ data, give the STX Field copy new storage names first.
 | To change… | Edit | Then |
 |---|---|---|
 | Building With Bob | `bob/calc.js` (each calculator is one entry in `CALCS`) | bump `CALC_VERSION` in `bob/calc.js` and `VERSION` in `sw.js` (the home screen service worker caches `bob/`) |
+| Separation from Employment | `separation/index.html` | bump `APP_VERSION` in `index.html` and `VERSION` in `sw.js` |
 | Home screen (buttons, help contact, wording) | `index.html` | bump `APP_VERSION` in `index.html` **and** `VERSION` in `sw.js` |
 | Tool Trailer | files in `trailer/` (see the table in the original repo's README) | bump `VERSION` in `trailer/sw.js` |
 | Daily Report | `daily/app.js`, `daily/index.html` | bump `CACHE` in `daily/sw.js` |
@@ -46,7 +48,7 @@ data, give the STX Field copy new storage names first.
 | Material Transfer | source in the `stx-material-transfer` repo | build there with `npx vite build --config vite.spa.config.ts --base /stx-field/material/ --outDir <folder>`, copy the result into `material/`, then redo the STX Field lines in `material/index.html` (title STX Field, `apple-touch-icon` and `manifest` pointing at `/stx-field/`, load `./home-button.js`) and keep `material/home-button.js` |
 | Icon | `assets/icon-1024.png` is the master; the other sizes are made from it | bump versions as above |
 
-Keep `home-button.js` (in `trailer/js/`, `daily/`, `material/`, `source/visa/public/`) and the line that loads it in each
+Keep `home-button.js` (in `trailer/js/`, `daily/`, `material/`, `separation/`, `source/visa/public/`) and the line that loads it in each
 app's `index.html`. If the house button disappears after a change, that line is what went missing.
 
 ### Building Visa
