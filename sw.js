@@ -4,7 +4,7 @@
 // service worker of their own) working with no signal.
 // Bump VERSION (and APP_VERSION in index.html) whenever anything changes, so phones
 // show the "new version is ready" banner.
-const VERSION = "stx-field-v2.5";
+const VERSION = "stx-field-v2.6";
 const PREFIX = "stx-field-v";
 const FILES = ["./", "index.html", "manifest.webmanifest", "assets/stx-logo.png",
   "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png",
