@@ -25,6 +25,22 @@ Inside each app, a **house button** in the top bar goes back to the STX Field ho
 - **iPhone:** open the link in **Safari** → **Share** → **Add to Home Screen** → name it **STX Field**.
 - **Android:** open the link in Chrome → **⋮** → **Add to Home screen**.
 
+## Build a Turnout (`turnout/`)
+Opens from Building With Bob. Twelve steps for a No. 8 or No. 10 turnout, with pictures, checklists, stock rail spreads, gauges and a
+final inspection. A step is done only when every box is checked **and** it has a photo. A self-guarded (SMSG) frog marks step 10 and the
+guard gauges N/A. The final report can't be made until everything passes or is marked N/A, then the foreman signs it.
+
+- `turnout/data.js`: steps, pictures, pass/fail rules, saved data (`stx-turnout-v1`) and photos (IndexedDB `stx-turnout`)
+- `turnout/report.js`: the PDF pages (progress, final and customer copy), same look as the Daily Project Summary, 2 MB cap
+- `turnout/turnout.js`, `turnout/index.html`: the screens
+
+**Daily Report tie-in:** on the Photos step, **Building a turnout today** adds the steps finished on the report's date, with photos, to the
+daily PDF. On the day a turnout is finished, its whole final report goes in instead. `daily/index.html` loads `data.js` and `report.js`.
+Everything is saved on the phone; **Send to another phone** makes a file the next foreman loads.
+
+When you change a file in `turnout/`, bump its `?v=` in `turnout/index.html`, `daily/index.html`, `daily/sw.js` and `sw.js`, then bump
+`VERSION` in `sw.js`, `APP_VERSION` in `index.html` and `CACHE` in `daily/sw.js`.
+
 ## These are copies
 The apps in this repo are **copies** of `stx-tool-trailer-inspection`, `stx-daily-summary`,
 `stx-visa-packet` and `stx-material-transfer`, last brought up to date on Dec 5, 2026 (Daily Report

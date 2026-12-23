@@ -1,5 +1,5 @@
 const DEFAULT_EMAIL = "reports@stxrailroad.com";
-const APP_VERSION = "26";
+const APP_VERSION = "27";
 const CREW_PRESETS = ["Foreman", "Laborer", "Operator", "Hi-Rail Operator", "Truck Driver", "Welder", "Flagman"];
 const EQUIP_PRESETS = ["Excavator", "Tamper", "Regulator", "Spike Driver", "Loader", "Pickup"];
 const PRESETS = CREW_PRESETS.concat(EQUIP_PRESETS);
@@ -122,6 +122,8 @@ function blankReport(settings) {
     equipmentIssuesExplain: "",
     railWork: "",
     railGap: "",
+    turnoutWork: "",
+    turnoutIds: [],
     siteSecure: "",
     derailsDown: "",
     locksRemoved: "",
@@ -368,6 +370,8 @@ function fillReport(r) {
   if (r.equipmentIssuesExplain == null) r.equipmentIssuesExplain = "";
   if (r.railWork == null) r.railWork = "";
   if (r.railGap == null) r.railGap = "";
+  if (r.turnoutWork == null) r.turnoutWork = "";
+  if (!Array.isArray(r.turnoutIds)) r.turnoutIds = [];
   if (r.sigMode !== "type" && r.sigMode !== "draw" && r.sigMode !== "photo") r.sigMode = "draw";
   if (r.sigStyle == null) r.sigStyle = "";
   if (r.sigName == null) r.sigName = "";
@@ -1469,6 +1473,53 @@ function railCheck(r) {
     '<p class="hint" style="margin:8px 0 0">Approved thickness and material, per 39-foot rail. Then add a rail gap photo under Job photos below.</p></div>';
   return out;
 }
+// ---- Building a turnout today (pages come from Building With Bob > Build a Turnout) ----
+// The turnouts live in ../turnout/data.js storage on this same phone; report.js draws their pages.
+function turnoutStore() {
+  try { return window.STXT ? window.STXT.load() : null; } catch (e) { return null; }
+}
+// The turnouts picked for this report that are still on the phone.
+function turnoutsOf(r) {
+  if (!r || r.turnoutWork !== "yes") return [];
+  const d = turnoutStore();
+  return d ? (r.turnoutIds || []).map((id) => d.turnouts[id]).filter(Boolean) : [];
+}
+// Start with the ones worked on that day; if there is only one unfinished turnout, that one.
+function suggestTurnouts(r) {
+  const d = turnoutStore();
+  if (!d) return [];
+  const all = d.order.map((id) => d.turnouts[id]);
+  const today = all.filter((t) => window.STXT.finishedOn(t, r.date).length || window.STXT.isFinalDay(t, r.date));
+  if (today.length) return today.map((t) => t.id);
+  const open = all.filter((t) => !t.finishedAt);
+  return open.length === 1 ? [open[0].id] : [];
+}
+function turnoutDayText(t, date) {
+  const n = window.STXT.finishedOn(t, date).length;
+  if (window.STXT.isFinalDay(t, date)) return "Finished this day. The whole final report goes in.";
+  return (n ? n + (n === 1 ? " step" : " steps") + " finished this day" : "No steps finished this day") +
+    " · " + window.STXT.stepsFinished(t) + " of " + window.STXT.stepsTotal(t) + " done to date";
+}
+function turnoutCheck(r) {
+  const on = r.turnoutWork === "yes";
+  let out = '<button type="button" class="check-row' + (on ? " on" : "") + '" data-act="turnouttoggle" aria-pressed="' + on + '" style="margin-top:10px"><span class="box">' + (on ? "✓" : "") + "</span>Building a turnout today</button>";
+  if (!on) return out;
+  const d = turnoutStore();
+  const all = d ? d.order.map((id) => d.turnouts[id]) : [];
+  // Finished turnouts drop off the list unless they were worked on that day or are already picked.
+  const show = all.filter((t) => !t.finishedAt || (r.turnoutIds || []).includes(t.id) || window.STXT.finishedOn(t, r.date).length || window.STXT.isFinalDay(t, r.date));
+  out += '<div class="jha-slot"><div class="jha-h">Which turnout?</div>' +
+    (show.length
+      ? '<p class="hint" style="margin:0 0 8px">The steps finished this day and their photos go in this PDF, after the job photos.</p>' +
+        show.map((t) => {
+          const sel = (r.turnoutIds || []).includes(t.id);
+          return '<button type="button" class="check-row' + (sel ? " on" : "") + '" data-turnout="' + esc(t.id) + '" aria-pressed="' + sel + '" style="margin-top:8px"><span class="box">' + (sel ? "✓" : "") + "</span><span>" + esc(window.STXT.label(t)) +
+            '<br /><span class="muted" style="font-weight:600">' + esc(turnoutDayText(t, r.date)) + "</span></span></button>";
+        }).join("")
+      : '<p class="hint" style="margin:0 0 8px">No turnouts on this phone. Start one in Building With Bob, under Build a Turnout.</p>') +
+    '<a class="btn btn-outline" style="text-decoration:none" href="../turnout/">Open Build a Turnout</a></div>';
+  return out;
+}
 // Job photos asks for a photo of a rail gap, headed with the crew's pick from Table 3.
 function railPhotoBlock(r) {
   if (r.railWork !== "yes") return "";
@@ -1811,6 +1862,14 @@ function bind() {
     render();
     prepareSendFiles();
   }));
+  document.querySelectorAll("[data-turnout]").forEach((b) => b.addEventListener("click", () => {
+    const r = active();
+    if (!r) return;
+    const id = b.getAttribute("data-turnout");
+    const ids = r.turnoutIds || [];
+    patch({ turnoutIds: ids.includes(id) ? ids.filter((x) => x !== id) : ids.concat(id) });
+    render();
+  }));
   document.querySelectorAll("[data-railgap]").forEach((b) => b.addEventListener("click", () => {
     patch({ railGap: b.getAttribute("data-railgap") });
     render();
@@ -1942,6 +2001,13 @@ function onAct(e) {
     // Unchecking keeps any rail photo as an ordinary job photo.
     const photos = on ? r.photos : r.photos.map((p) => p.rail ? { id: p.id, caption: p.caption || "Rail gap", takenAt: p.takenAt, ...(p.skip ? { skip: true } : {}), ...(p.group ? { group: p.group } : {}) } : p);
     patch({ railWork: on ? "yes" : "", photos: photos });
+    render();
+  }
+  if (act === "turnouttoggle") {
+    const r = active();
+    if (!r) return;
+    const on = r.turnoutWork !== "yes";
+    patch({ turnoutWork: on ? "yes" : "", turnoutIds: on ? suggestTurnouts(r) : [] });
     render();
   }
   if (act === "jhatoggle") {
@@ -2203,7 +2269,7 @@ function jhaCard(r) {
           "</div>";
       }).join("");
   }
-  return '<div class="card"><h2>JHA briefing</h2>' + body + railCheck(r) + "</div>";
+  return '<div class="card"><h2>JHA briefing</h2>' + body + railCheck(r) + turnoutCheck(r) + "</div>";
 }
 
 function loadImageFromBlob(blob) {
@@ -2846,6 +2912,7 @@ function reportText(r) {
     "", r.photosPurged
       ? "Photos removed from phone after 14 days (sent copy is on file)."
       : "Job photos: " + r.photos.length + (railPhotoOf(r) ? "\nRail gap photo: " + railHeader(r) : ""),
+    ...turnoutsOf(r).map((t) => "Turnout: " + window.STXT.label(t) + ". " + turnoutDayText(t, r.date)),
     "", "Print name: " + (r.printName || "—"),
   ].filter((x) => x !== "").join("\n");
 }
@@ -3579,6 +3646,12 @@ async function buildPdfCore(r, opts) {
       });
     }
   });
+  // Turnout progress pages (or the whole final report on the day it was finished) go last.
+  const beforeTurnouts = doc.getNumberOfPages();
+  if (!opts.noPhotos) {
+    for (const t of turnoutsOf(r)) await window.STXT.drawPages(doc, t, { mode: "day", date: r.date, caps: opts.caps });
+  }
+  const turnoutPages = doc.getNumberOfPages() - beforeTurnouts;
   const pages = doc.getNumberOfPages();
   for (let i = 1; i <= pages; i += 1) {
     doc.setPage(i);
@@ -3588,7 +3661,7 @@ async function buildPdfCore(r, opts) {
     doc.text("STX Corporation — Daily Project Summary", margin, pageH - 22);
     doc.text("Page " + i + " of " + pages, pageW - margin, pageH - 22, { align: "right" });
   }
-  return { blob: doc.output("blob"), reportPages: reportPages, totalPages: pages, jhaPages: jhaCount, level: level };
+  return { blob: doc.output("blob"), reportPages: reportPages, totalPages: pages, jhaPages: jhaCount, turnoutPages: turnoutPages, level: level };
 }
 
 function layoutOf(r) {
@@ -3612,11 +3685,14 @@ async function imageCaps(r, target) {
     sizes.set(id, size);
     total += size;
   }
+  for (const t of turnoutsOf(r)) {
+    for (const [id, size] of await window.STXT.photoSizes(t, "day", r.date)) { sizes.set(id, size); total += size; }
+  }
   const avail = target - 160000; // logo, signature, text and PDF overhead
   if (total <= avail) return null;
   const share = Math.max(0.05, avail / total);
   const caps = new Map();
-  sizes.forEach((size, id) => caps.set(id, Math.max(45000, Math.floor(size * share))));
+  sizes.forEach((size, id) => caps.set(id, Math.max(sizes.size > 30 ? 30000 : 45000, Math.floor(size * share))));
   return caps;
 }
 
@@ -3680,6 +3756,7 @@ async function previewPdf() {
   if (r.jha && r.jha.on && jhaPagesOf(r).length < 2) toast("JHA is checked but a page photo is missing.");
   else if (r.railWork === "yes" && !railRow(r)) toast("Setting rail is checked but the rail temperature isn't picked.");
   else if (r.railWork === "yes" && !railPhotoOf(r)) toast("Setting rail is checked but the rail gap photo is missing.");
+  else if (r.turnoutWork === "yes" && !turnoutsOf(r).length) toast("Building a turnout is checked but no turnout is picked.");
   const email = String(r.recipientEmail || DEFAULT_EMAIL).trim();
   let copyP = null;
   try { if (navigator.clipboard && navigator.clipboard.writeText) copyP = navigator.clipboard.writeText(email).then(() => true, () => false); } catch (e) { copyP = null; }
@@ -3784,7 +3861,7 @@ async function previewUrl(blob, name) {
 
 function layoutKey(r) {
   const L = layoutOf(r);
-  return L.size + "|" + L.ppp + "|" + (r.photos || []).map((p) => (p.skip ? 1 : 0) + (p.group || "")).join(",") + "|" + jhaPagesOf(r).map((x) => x.id).join(",");
+  return L.size + "|" + L.ppp + "|" + (r.photos || []).map((p) => (p.skip ? 1 : 0) + (p.group || "")).join(",") + "|" + jhaPagesOf(r).map((x) => x.id).join(",") + "|" + turnoutsOf(r).map((t) => t.id + t.updatedAt).join(",");
 }
 
 function packStamp(r) {
@@ -3808,13 +3885,15 @@ function setShareBusy(busy) {
   if (!info) { el.className = "layout-status"; el.textContent = ""; return; }
   const names = ["Normal", "Compact", "Tight"];
   const jhaN = info.jhaPages || 0;
-  const photoPages = info.totalPages - info.reportPages - jhaN;
+  const turnN = info.turnoutPages || 0;
+  const photoPages = info.totalPages - info.reportPages - jhaN - turnN;
   const fits = info.reportPages === 1;
   el.className = "layout-status " + (fits ? "ok" : "warn");
   el.textContent = (fits ? "✓ Report fits on 1 page" : "Report runs onto " + info.reportPages + " pages") +
     " · " + names[info.level] + " text" +
     (jhaN ? " · plus " + jhaN + " JHA page" + (jhaN > 1 ? "s" : "") : "") +
     (photoPages ? " · plus " + photoPages + " photo page" + (photoPages > 1 ? "s" : "") : "") +
+    (turnN ? " · plus " + turnN + " turnout page" + (turnN > 1 ? "s" : "") : "") +
     (info.blob ? " · " + (info.blob.size / 1000000).toFixed(1) + " MB" : "") +
     (!fits && info.level < 2 ? ". Try Tight." : "");
 }
@@ -3960,6 +4039,9 @@ function watchForUpdates() {
     navigator.serviceWorker.getRegistration().then((reg) => { if (reg) reg.update(); }).catch(() => {});
   });
 }
+
+// Coming back from Build a Turnout with the Back button can show this page as it was left: redraw it.
+window.addEventListener("pageshow", (e) => { if (e.persisted) { render(); if (step === 6) prepareSendFiles(); } });
 
 async function boot() {
   try {
