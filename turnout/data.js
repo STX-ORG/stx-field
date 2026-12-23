@@ -41,7 +41,7 @@ function buildSteps(t){const B=railBase(t.rail),R=railName(t.rail);return [
   'Confirm the tie lengths with the serving railroad and check the ties on site against them.',
   'Look at the job blueprints and determine which side the switch stand goes on. Record it below.',
   'Confirm whether the diverging stock rail came pre-bent or has to be bent on site. Record it below.'],picks:1,note:'The serving railroad determines tie lengths. The manufacturer\'s turnout blueprint determines construction and tie layout.'},
- {t:'Lay out the ties and mark PS and the frog point',img:'01',k:[
+ {t:'Lay out the ties and mark PS and the frog point',pic:1,k:[
   'Confirm on the blueprint where tie spacing is measured from: the PS, or the first tie 4 1/2" back from the PS. Make sure the whole crew measures from the same point.',
   'String-line the tie ends on the straight side; line every switch tie flush to it.',
   'Set the two head block ties at the PS, then the rest in order. Tie layout and spacing come from the manufacturer\'s blueprint; tie lengths come from the serving railroad.',
@@ -52,7 +52,7 @@ function buildSteps(t){const B=railBase(t.rail),R=railName(t.rail);return [
   'Set gauge, slide and heel plates in the switch; turnout plates through the closure and frog.',
   'Check plate spacing and cant against the drawing before any rail goes down.',
   'Fiddle check done: every tie measured. Where a fiddle was off more than 1/2" either way, the spikes were pulled and the plate was reset to the fiddle.'],note:'Plate types and locations come from the turnout blueprint.'},
- {t:'Build the line side complete',img:'03',k:[
+ {t:'Build the line side complete',pic:1,k:[
   'Plan the line-side rails before setting any: the full-length stock rail first, then a cut rail, then another full-length rail to reach the end of the ties. Without the cut rail, a joint lands at the frog or too close to the guard rails. Confirm the cut length before cutting.',
   'Set the line-side rails in that order, as one continuous line to the end of the ties.',
   'Line it to the string line or offsets.',
@@ -61,54 +61,61 @@ function buildSteps(t){const B=railBase(t.rail),R=railName(t.rail);return [
   'Adjust every tie to its mark on the rail, then spike down. Brace the field side through the switch.',
   'Hook plates: the hook always goes against the field side of the rail, and the spikes follow the hook. The rail holder on the gauge side faces the rail; the other two anchor spikes are turned away from the rail.',
   'Check it is straight, holding the fiddle at every tie and square to the ties. Everything after is gauged from it.'],note:'Use the same hook and spike rule on every hook plate in the turnout, including the later steps. If the railroad\'s spiking standard is different, follow the railroad.'},
- {t:'Set the line-side heel block and the diverging point',heel:1,img:'04',k:[
-  'Before bolting anything, check that you have the right heel block for that side and that it is right side up. The block gets wider going from the PS toward the PF (point of frog).',
-  'Put the heel assembly together with the diverging point, against the line-side stock rail, with the heel at the heel mark, 16\'-6" from the PS. It is then ready for the curved closure rail in step 7.',
-  'Check that the heel block gives the heel spread the drawing calls for (6 1/4" at the heel; 62 3/4" stock rail spread).'],note:'IMPORTANT: the right block, on the right side, right side up. Usually the solid portion with the letters faces up, but it depends on the manufacturer, so confirm on the blueprint. Check the other heel block the same way when it goes in at step 8.'},
- {t:'Set the straight closure and the frog',img:'05',cut:1,k:[
-  'Set the straight closure rail from the heel toward the frog, gauged 4\' 8 1/2" off the line side at every tie. Leave it long, at least 17" past the center heel mark toward the PS. The rail usually comes already drilled, but those holes rarely line up perfectly, so you need the overhang to cut them off and redrill.',
+ {t:'Set the bent stock rail',pic:1,bend:1,k:[
+  'Mark the PS on the bent stock rail and set it in the same position as the straight stock rail.',
+  'Check that the vertex is where the drawing shows and the bend suits the hand.',
+  'Fasten both stock rails down to the gauge plates.',
+  'Set its spread from the line-side stock rail to the numbers on the Spreads tab, then brace it.'],note:'Record the spreads on the Spreads tab.',link:1},
+ {t:'Set the heel blocks and points',pic:1,heel:1,cut:1,sq:1,k:[
+  'Before bolting anything, check that you have the right heel block for each side and that it is right side up. The block gets wider going from the PS toward the PF (point of frog).',
+  'Measure and drill both stock rails for the heel blocks, with the center heel mark 16\'-6" from the PS.',
+  'Put the heel assembly together with the diverging point, against the line-side stock rail. It is then ready for the curved closure rail.',
+  'Set the straight closure rail at the heel, gauged 4\' 8 1/2" off the line side. Leave it long, at least 17" past the center heel mark toward the PS. The rail usually comes already drilled, but those holes rarely line up perfectly, so you need the overhang to cut them off and redrill.',
+  'Square across from the center heel mark on the line-side rail and mark your rail cut. Use 36" and 67", or 60" each way: measure between the two marks and divide by 2 to get the middle.',
+  'Cut the straight closure at the mark, which takes the factory bolt holes off. Mark and redrill the bolt holes, then bolt up the other heel block between the straight closure and the bent stock rail.',
+  'Remove the trans clips and set the straight point. Both point tips are at the PS and each fits tight along its full planed length.',
+  'Check that the heel blocks give the heel spread the drawing calls for (6 1/4" at the heel; 62 3/4" stock rail spread).',
+  'Check that the points are square: from the point (PS) mark on the line-side rail, measure 36" toward the frog, then 67" diagonally to the gauge side of the other rail. Both point tips should line up straight across. This is only a check, because points bolted to the heel blocks cannot move. If they are off, go back to the heel blocks and the rail cut.',
+  'Gauge and spike the heel blocks.'],note:'IMPORTANT: the right block, on the right side, right side up. Usually the solid portion with the letters faces up, but it depends on the manufacturer, so confirm on the blueprint. Check both heel blocks.'},
+ {t:'Set the frog and the closure rails',pic:1,k:[
   'Square across from the 1/2" point of frog mark on the line-side rail to locate the frog point.',
-  'Set the frog on its plates, lined with the straight closure and at gauge off the line side.',
-  'Join the straight closure to the frog; spike the closure and fasten the frog.',
-  'With the straight closure spiked down, square across from the center heel mark on the line-side rail and mark your rail cut. Use 36" and 67", or 60" each way: measure between the two marks and divide by 2 to get the middle.',
-  'Cut the straight closure at the mark, which takes the factory bolt holes off. Then mark and redrill the bolt holes to fit the heel block. It is then ready for the bent stock rail in step 8.']},
- {t:'Spike the curved closure to offsets',img:'06',k:[
-  'Run the curved closure rail from the heel block on the line-side stock rail to the frog.',
+  'Measure and set the frog at the spot shown on the drawing, lined with the straight closure, and pre-gauge it.',
+  'Measure and install the remaining closure rails to the front of the frog and bolt them together.',
+  'Install the straight tail rail off the back of the frog.',
+  'Gauge and spike the line side, the point section and the straight closure. Check that the turnout is still aligned straight before you go on.',
+  'Gauge and spike the frog. Leave the hook plates attached to the curved closure rails.']},
+ {t:'Spike the curved closure to offsets',pic:1,k:[
+  'Mark every curved closure station on the line-side rail.',
   'Confirm how the offsets are measured before spiking. They are usually gauge to gauge: from the gauge side of the line-side rail to the gauge side of the curved closure. To check, measure gauge to gauge at the heel block and see if it matches the heel spread on the blueprint (6 1/4" on this drawing).',
-  'At each station, measure the drawing\'s offset from the line-side rail the same way and spike the curved closure to it.',
-  'Sight the curve for kinks or flat spots, then spike every tie and join it to the frog.'],note:'Use the offset distances on the turnout drawing.'},
- {t:'Set the diverging stock rail and rail',img:'07',bend:1,k:[
-  'Set the bent stock rail with its vertex where the drawing shows; confirm the bend suits the hand.',
-  'Set its spread from the line-side stock rail to the stock rail spread table; fasten and brace it.',
-  'Set the other heel block between the straight closure and the bent stock rail, right side up, per the blueprint.',
-  'Run the diverging outside rail on to the frog heel, gauged 4\' 8 1/2" off the curved closure at every tie.',
-  'Joint or weld it and spike every tie.'],note:'Record the spreads on the Spreads tab.',link:1},
- {t:'Install the switch points',img:'08',sq:1,k:[
-  'Set the straight point on the slide plates; the diverging point went in with the heel assembly in step 5. Both tips are at the PS and each fits tight along its full planed length.',
-  'Fasten the straight point to its heel block and closure rail, and check that the diverging point heel is tight.',
-  'Check that the points are square: from the point (PS) mark on the line-side rail, measure 36" toward the frog, then 67" diagonally to the gauge side of the other rail. Both point tips should line up straight across. Or use 60" each way: measure between the two marks and divide by 2 to get the middle. This is only a check, because points bolted to the heel blocks cannot move. If they are off, go back to the heel blocks and the rail cut in step 6.',
-  'Install rods, No. 1 first. Throw by hand; each point seats tight both ways.',
-  'Open the point next to the line-side stock rail, close the turnout-side point and re-check every spread.']},
- {t:'Install the guard rails at the frog',img:'09',k:[
-  'Center each guard rail opposite the frog point per the drawing, one each side.',
-  'Set the flangeway to 1 7/8" and secure with plates, clamps or braces.',
-  'Check guard check and guard face gauges on the Inspection tab.']},
- {t:'Build the back of the frog and connect the turnout',img:'10',back:1,k:[
+  'At each station, measure the drawing\'s offset from the line-side rail the same way and set spikes to hold the curved closure to it.',
+  'Step back to the front of the turnout and eyeball the curve for kinks or flat spots. When it is smooth, spike it down from the heel block to the frog.'],note:'Use the offset distances on the turnout drawing.'},
+ {t:'Set the curved tail rail behind the frog',pic:1,back:1,k:[
   'Before starting, check the turnout alignment and make sure it is still straight.',
-  'With the frog spiked down, set and spike the straight side behind the frog first.',
+  'Make sure the straight side behind the frog is spiked down first.',
   'Mark the offsets on top of the straight rail. Use the blueprint offsets, or make your own: start where the spread is 12" gauge to gauge, then add 6" every 5\' on a No. 10 or every 4\' on a No. 8.',
-  'Set the diverging rail to the offsets and spike it, then gauge the outside diverging rail 4\' 8 1/2" off it.',
+  'Set the curved tail rail to the offsets. Eyeball it again, then spike it down.']},
+ {t:'Gauge the curve and connect the turnout',pic:1,k:[
+  'Run the diverging outside rail from the bent stock rail to the end of the turnout.',
+  'Gauge and spike it 4\' 8 1/2" off the curved closure and the curved tail rail at every tie, including the rest of the frog plates.',
   'Join to the approach rails at the PS and to the main and diverging rails past the frog heel (full joints or welds).',
   'Install rail anchors per the anchor pattern.',
   'Drive all remaining spikes or fasteners before surfacing.']},
- {t:'Set the switch stand',stand:1,k:[
+ {t:'Install the guard rails at the frog',pic:1,k:[
+  'Center each guard rail opposite the frog point per the drawing, one each side.',
+  'Set the flangeway to 1 7/8" and secure with plates, clamps or braces.',
+  'Check guard check and guard face gauges on the Inspection tab.']},
+ {t:'Install the rods and switch stand',pic:1,stand:1,k:[
+  'Install the trans clips and the No. 1 and No. 2 rods to the point section, No. 1 first.',
+  'Throw the points by hand. Each point seats tight both ways, and thrown to one side the gap between the open point and the stock rail reads 4 3/4" to 5" (use the drawing).',
+  'Open the point next to the line-side stock rail, close the turnout-side point and re-check every spread.',
   'Mount the stand on the head block ties, on the side shown on the job blueprints, and connect it to the No. 1 rod.',
-  'Adjust the connecting rod so each point closes fully (about 4 3/4" throw at the No. 1 rod; use the drawing).',
-  'Throw the switch several times: the lever latches both ways with the points tight.']}
+  'Center the points with a tape measure, set spikes in the middle holes of the stand and test the throw. If it is close, drive the spikes down and do the final adjustment with shims.',
+  'Throw the switch several times: the lever latches both ways with the points tight. Place the keepers and drive the spikes to finish.']}
 ];}
 // What the picture for each step should show.
-const SHOTS=['the turnout box and material laid out','the ties laid out, looking from the PS','the plates set, with a tape on a fiddle','the finished line side, looking down the rail','the heel block, right side up with the letters showing','the frog and straight closure','the curved closure, looking down it from the front','the bent stock rail in place','the points closed tight against the stock rail','the guard rails, with a tape in the flangeway','the turnout, looking back from behind the frog','the stand latched, with the target showing'];
-const GUARD_STEP=9;
+const SHOTS=['the turnout box and material laid out','the ties laid out, looking from the PS','the plates set, with a tape on a fiddle','the finished line side, looking down the rail','the bent stock rail in place, looking from the PS','the heel block, right side up with the letters showing','the frog and closure rails','the curved closure, looking down it from the front','the curved tail rail, looking back from behind the frog','the whole turnout, looking from the PS','the guard rails, with a tape in the flangeway','the stand latched, with the target showing'];
+// Steps that act differently: bending the stock rail, and guard rails (N/A with a self-guarded frog).
+const BEND_STEP=4,GUARD_STEP=10;
 
 /* ---------- spreads and gauges ---------- */
 const SP=[['4 1/8" ahead of PS (back)',56.5],['At PS',56.625],['2\'-0"',57.375],['4\'-0"',58.125],['6\'-0"',58.875],['8\'-0"',59.625],['10\'-0"',60.375],['12\'-0"',61.125],['14\'-0"',61.8125],['16\'-0"',62.5625],['16\'-6" (heel spread)',62.75]];
@@ -126,19 +133,48 @@ function squareFig(p){const m=p?'Point (PS) mark':'Center heel mark';
  return `<h3>${p?'Check that the points are square':'Square the heel for your rail cut'}: 36" and 67"</h3><div class="pic"><svg viewBox='0 0 640 365' role='img' aria-label='From the ${m.toLowerCase()} on the line-side rail, measure 36 inches toward the frog, then 67 inches diagonally to the other rail. That spot is straight across from the mark.'><g font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif' font-weight='600' font-size='19' fill='#1f2a33'><path d='M30 72H610V94H30zM30 294H610V316H30z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M30 94H610M30 294H610' stroke='#1e7a3c' stroke-width='5'/><text x='30' y='24'>&#8592; To PS</text><text x='610' y='24' text-anchor='end'>To frog &#8594;</text><path d='M230 94V294' stroke='#1f2a33' stroke-width='2' stroke-dasharray='7 6'/><path d='M230 52H357M230 44v50M357 44v50' stroke='#c81e1e' stroke-width='3' fill='none'/><path d='M357 94L230 294' stroke='#c81e1e' stroke-width='4'/><circle cx='230' cy='94' r='7' fill='#1f2a33'/><circle cx='357' cy='94' r='7' fill='#c81e1e'/><circle cx='230' cy='294' r='9' fill='#c49a36' stroke='#7d5c10' stroke-width='2'/><g fill='#c81e1e' font-size='22'><text x='293' y='42' text-anchor='middle'>36"</text><text x='312' y='204'>67"</text></g><text x='218' y='122' text-anchor='end'>${m}</text><text x='218' y='204' text-anchor='end'>Gauge 56 1/2"</text><text x='610' y='122' text-anchor='end'>Line-side rail</text><text x='610' y='282' text-anchor='end'>Other rail</text><text x='230' y='344' text-anchor='middle'>Straight across</text><path d='M420 338h36' stroke='#1e7a3c' stroke-width='5'/><text x='466' y='344'>= gauge side</text></g></svg><p>Measure on the gauge sides. 67" only works where the rails are at 56 1/2" gauge, so check the gauge there first.</p></div>`}
 function backFrog(){const n=S.size,d=n==='8'?4:5,M=[170,350,530],yb=x=>134+(x-170)*42/180;
  return `<h3>Make your own offsets, No. ${n}</h3><div class="pic"><svg viewBox='0 0 640 335' role='img' aria-label='Offsets behind the frog, gauge to gauge: 12 inches at the first mark, 18 inches ${d} feet down, 24 inches ${2*d} feet down.'><g font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif' font-weight='600' font-size='19' fill='#1f2a33'><path d='M60 50H610V70H60z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M60 ${yb(60)-20}L610 ${yb(610)-20}V${yb(610)}L60 ${yb(60)}z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M60 50H610M60 ${yb(60)}L610 ${yb(610)}' stroke='#1e7a3c' stroke-width='5' fill='none'/><text x='30' y='32'>&#8592; Frog</text><text x='610' y='32' text-anchor='end'>Straight side: set this first</text><text x='30' y='156'>Diverging</text><text x='30' y='178'>side</text>${M.map((x,i)=>`<path d='M${x} 50V${yb(x)}M${x-8} 50h16M${x-8} ${yb(x)}h16' stroke='#c81e1e' stroke-width='3'/><path d='M${x} ${yb(x)+6}V288' stroke='#c81e1e' stroke-width='2' stroke-dasharray='5 5'/><text x='${x+10}' y='${[97,112,128][i]}' fill='#c81e1e' font-size='22'>${12+6*i}"</text>`).join('')}<path d='M170 280H530M170 272v16M350 272v16M530 272v16' stroke='#c81e1e' stroke-width='3'/><g fill='#c81e1e' font-size='22' text-anchor='middle'><text x='260' y='270'>${d}'</text><text x='440' y='270'>${d}'</text></g><path d='M170 314h36' stroke='#1e7a3c' stroke-width='5'/><text x='216' y='320'>= gauge side. Measure gauge to gauge.</text></g></svg><p>A No. ${n} moves away 1' every ${n}', which is 6" every ${d}'. Keep adding 6" every ${d}' for more marks. Right hand shown; left hand mirrors it. Not to scale.</p></div>`}
-function picture(s,i){
- const L=S.hand==='l',side=S.stand==='d'?'d':'s',c=s.img==='01'?'#c81e1e':'#a3a3a3';
- const [y,h,ty,vy,vh]=L?(side==='s'?[252,270,505,66,469]:[144,270,180,66,394]):(side==='s'?[10,269,36,0,429]:[118,269,350,66,363]);
- const ties=(S.size==='8'?[86,119]:[92,120]).map(x=>`<rect x="${x}" y="${y}" width="14" height="${h}" fill="#c49a36" fill-opacity=".28" stroke="#7d5c10" stroke-width="2"/>`).join('');
- const a=L?378:154,b=L?369:163,ln=(c,w,y)=>`<path d="M87 ${a}L383 ${y}" stroke="${c}" stroke-width="${w}" fill="none"/>`;
- const pt=s.img==='04'?ln('#ff8400',7,b)+`<text x="150" y="${L?345:202}" font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-weight="600" font-size="28" fill="#7d5c10" stroke="#fff" stroke-width="7" paint-order="stroke">DIVERGING POINT</text>`:['08','09'].includes(s.img)?ln('#fff',11,b)+ln('#99ccff',2.5,a)+ln('#ffc680',2.5,b):['05','06','07'].includes(s.img)?ln('#ffc680',2.5,b):'';
- const Y=y=>L?532-y:y,sg=(c,w,x1,y1,x2,y2)=>`<path d="M${x1} ${Y(y1)}L${x2} ${Y(y2)}" stroke="${c}" stroke-width="${w}" fill="none"/>`,n8=S.size==='8';
- const gd=n8?[1033,283,1495,341]:[1217,289,1683,335],gs=n8?[1030,169,1498,169]:[1216,169,1684,169],go=[gd[0],gd[1]-60,gd[2],gd[3]-60];
- const gr=s.img==='09'?sg('#fff',11,87,243,383,243)+sg('#f59a9a',2.5,87,243,383,252)+sg('#ffc680',2.5,87,243,383,243)+sg('#14a02e',7,...gs)+sg('#14a02e',7,...gd):s.img==='10'?(S.frog==='SMSG'?sg('#fff',5,...gs)+(n8?sg('#a3a3a3',3,1310,164,1310,175):sg('#a3a3a3',3,1503,164,1503,175)):'')+sg('#fff',5,...go)+(n8?sg('#8ae6ee',2.5,1130,243,1202,243)+sg('#a8a8a8',2.5,1202,243,1250,243)+sg('#a3a3a3',3,1310,252,1310,264):sg('#8ae6ee',2.5,1290,243,1396,243)+sg('#a8a8a8',2.5,1396,243,1430,243)+sg('#a3a3a3',3,1503,251,1503,263))+(S.frog==='SMSG'?'':sg('#90d4a0',2.5,...gd)):'';
- return `<div class="pan"><svg viewBox="0 ${vy} 2181 ${vh}" role="img" aria-label="Step ${i+1} picture from the turnout drawing, with two long head block ties at the PS"><svg x="0" y="66" width="2181" height="363" viewBox="0 66 2181 363"><image href="img/n${S.size}${S.hand}_s${s.img==='09'?'08':s.img}.png" width="2181" height="429"/></svg>${pt}${gr}<rect x="90" y="${L?398:76}" width="46" height="${L?28:30}" fill="#fff"/>${ties}<g font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-weight="600" font-size="28"><text x="78" y="${L?448:102}" text-anchor="end" fill="${c}">PS</text><text x="146" y="${ty}" fill="#7d5c10">HEAD BLOCKS</text></g></svg></div><p>Swipe the picture to see the whole turnout. Full color = this step. Faded = already built. Head block ties are shown long on the ${side==='d'?'diverging':'straight'} side${S.stand?', where the stand goes':' as an example. Record the stand side in step 1'}. Not to scale; use the blueprint.</p>`}
+// Track geometry from the No. 10 and No. 8 drawings, right hand. Left hand mirrors it (y becomes 532-y).
+// ties: left edges; ends: [up to x, bottom of tie]; red/cy: the bent stock rail and curved closure.
+const GEO={
+ 10:{pf:1503,f0:1396,f1:1666,leg:[232,258.5],end:2081,ap:2163,tail:[2089,301],out:[2081,390],lead:"78'-9\"",guard:[1216,1684,289,335],heads:[92,120],
+  ends:[[430,279],[776,297],[1092,315],[1264,333],[1437,351],[1610,369],[1782,387],[2013,405],[9999,414]],ties:[34,62,92,120,149,178,206,236,264,293,322,350,380,408,437,466,494,523,552,580,610,638,667,696,724,754,782,811,840,868,898,926,955,984,1012,1041,1070,1099,1128,1156,1185,1214,1242,1272,1300,1329,1358,1386,1416,1444,1473,1501,1530,1560,1588,1617,1646,1674,1703,1732,1760,1790,1818,1847,1876,1904,1934,1962,1991,2020,2048,2078,2106],
+  red:[[92,243],[182,246],[272,248.5],[362,251.5],[452,254],[542,258],[632,262],[722,267],[812,272.5],[902,278],[992,284.5],[1082,291.5],[1172,299],[1262,308],[1352,316.5],[1442,325.5],[1532,334.5],[1622,343.5],[1660,347.5]],cy:[[386,163],[476,166],[566,170],[656,174],[746,179],[836,184.5],[926,190.5],[1016,197],[1106,204],[1196,212],[1286,220.5],[1376,229],[1392,231]]},
+ 8:{pf:1310,f0:1202,f1:1472,leg:[230,263.5],end:1809,ap:1892,tail:[1820,307],out:[1809,396],lead:"68'-0\"",guard:[1030,1498,283,341],heads:[86,119],
+  ends:[[354,279],[711,297],[980,315],[1126,333],[1272,351],[1448,369],[1566,387],[1716,405],[9999,414]],ties:[52,86,118,148,178,208,238,268,300,331,361,391,421,450,480,508,538,568,598,628,658,688,718,748,778,808,838,868,898,928,958,987,1016,1046,1075,1104,1134,1162,1192,1221,1250,1280,1309,1338,1367,1396,1426,1455,1484,1514,1542,1572,1602,1632,1662,1692,1722,1752,1782,1813],
+  red:[[92,243],[182,245.5],[272,248.5],[362,251.5],[452,254],[542,257],[632,260.5],[722,265.5],[812,272.5],[902,282],[992,292.5],[1082,304],[1172,315],[1262,327],[1352,337.5],[1442,349],[1466,352]],cy:[[386,163],[476,165.5],[566,169],[656,172.5],[746,177.5],[836,185.5],[926,195],[1016,206],[1106,217],[1196,228.5],[1198,229]]}};
+// Each rail is bold in the step that sets it and faded after that. The number is the step (from 0) that builds it.
+function picture(s,i){const G=GEO[S.size]||GEO[10],L=S.hand==='l',Y=y=>L?532-y:y,FF='font-family="-apple-system,Segoe UI,Roboto,Arial,sans-serif" font-weight="700" font-size="28"';
+ const seg=(P,c,w)=>'<path d="M'+P.map(p=>p[0]+' '+Y(p[1])).join('L')+'" stroke="'+c+'" stroke-width="'+w+'" fill="none"/>';
+ const rail=(at,bold,faint,P)=>i<at?'':seg(P,i===at?bold:faint,i===at?8:3);
+ const word=(x,y,t,c,end)=>'<text x="'+x+'" y="'+y+'" '+FF+' fill="'+c+'" stroke="#fff" stroke-width="7" paint-order="stroke"'+(end?' text-anchor="end"':'')+'>'+t+'</text>';
+ const side=S.stand==='d'?'d':'s',up=L===(side==='d'),grey='#8d949c',red='#c81e1e',brown='#7d5c10';
+ const top=up?(L?144:10):(L?252:118),bot=up?(L?414:279):(L?522:387),vy=L?60:(up?0:60),vh=(L?(up?460:535):432)-vy,cut=812;
+ const near=G.red.filter(p=>p[0]<=cut),far=G.red.filter(p=>p[0]>=cut).concat([[G.f1,G.leg[1]+89.5]]);
+ let h=G.ties.map(x=>{const b=G.ends.find(e=>x<e[0])[1];return '<rect x="'+x+'" y="'+Math.min(Y(118),Y(b))+'" width="14" height="'+(b-118)+'"/>'}).join('');
+ h='<g fill="none" stroke="'+(i===1?'#6d747c':'#cfd3d7')+'" stroke-width="1.5">'+h+'</g>';
+ h+=G.heads.map(x=>'<rect x="'+x+'" y="'+top+'" width="14" height="'+(bot-top)+'" fill="#c49a36" fill-opacity=".3" stroke="'+brown+'" stroke-width="2"/>').join('');
+ const mark=(x,t,c,yy)=>'<path d="M'+x+' '+Y(74)+'V'+Y(428)+'" stroke="'+c+'" stroke-width="3" stroke-dasharray="9 5"/>'+word(x+(t==='PS'?-9:8),yy,t,c,t==='PS');
+ const mc=i===1?red:grey,my=L?452:100;
+ h+=mark(86.5,'PS',mc,my)+mark(G.pf,'1/2" PT FROG',mc,my);
+ if(i===5)h+=mark(383,'HEEL 16\'-6" FROM PS',red,my);
+ if(i===1){const y=L?92:408;h+='<path d="M86.5 '+y+'H'+G.pf+'M86.5 '+(y-9)+'v18M'+G.pf+' '+(y-9)+'v18" stroke="'+red+'" stroke-width="3"/>'+word((86.5+G.pf)/2-80,L?y+34:y-12,'LEAD = '+G.lead,red)}
+ h+=rail(3,'#1e7fe0','#99ccff',[[87,153.5],[G.end,153.5]]);
+ h+=rail(4,'#e01b1b','#f59a9a',[[87,243]].concat(near));
+ h+=rail(5,'#f07c00','#ffc680',[[87,153.5],[383,163]])+rail(5,'#f07c00','#ffc680',[[87,243],[383,243]]);
+ h+=rail(5,'#00a9c7','#8ae6ee',[[383,243],[G.f0,243]])+rail(6,'#2343c4','#9fb0ea',[[G.f1,243],[G.end,243]]);
+ h+=rail(6,'#3d4349','#a8a8a8',[[G.f0,243],[G.f1,243]])+rail(6,'#3d4349','#a8a8a8',[[G.f0,G.leg[0]],[G.f1,G.leg[1]]]);
+ h+=rail(7,'#00a9c7','#8ae6ee',[[383,163]].concat(G.cy,[[G.f0,G.leg[0]]]));
+ h+=rail(8,'#2343c4','#9fb0ea',[[G.f1,G.leg[1]],G.tail]);
+ h+=rail(9,'#e01b1b','#f59a9a',far.concat([G.out]))+[[14,153.5,87],[14,243,87],[G.end,153.5,G.ap],[G.end,243,G.ap]].map(a=>rail(9,'#2343c4','#9fb0ea',[[a[0],a[1]],[a[2],a[1]]])).join('');
+ if(S.frog!=='SMSG')h+=rail(10,'#14a02e','#90d4a0',[[G.guard[0],169],[G.guard[1],169]])+rail(10,'#14a02e','#90d4a0',[[G.guard[0],G.guard[2]],[G.guard[1],G.guard[3]]]);
+ if(i===11){const x=G.heads[0]+21,y=up?top+24:bot-24,a=up?y:Y(L?153.5:243);h+='<path d="M'+x+' '+y+'V'+(up?Math.max(Y(153.5),Y(243)):Math.min(Y(153.5),Y(243)))+'" stroke="#0C2340" stroke-width="5"/><rect x="'+(x-22)+'" y="'+(y-17)+'" width="44" height="34" rx="5" fill="#0C2340"/>'}
+ h+=word(150,up?top+26:bot-14,i===11?'STAND ON HEAD BLOCKS':'HEAD BLOCKS',brown);
+ if(i===4)h+=word(430,L?258:300,'BENT STOCK RAIL','#b01414');
+ if(i===5)h+=word(150,L?352:202,'POINTS',brown);
+ return '<div class="pan"><svg viewBox="0 '+vy+' 2181 '+vh+'" role="img" aria-label="Step '+(i+1)+' picture: '+esc(s.t)+'">'+h+'</svg></div><p>Swipe the picture to see the whole turnout. Full color = this step. Faded = already built. Head block ties are shown long on the '+(side==='d'?'diverging':'straight')+' side'+(S.stand?', where the stand goes':' as an example. Record the stand side in step 1')+'. Not to scale; use the blueprint.</p>'}
 function fiddleFig(){const B=railBase(S.rail),R=railName(S.rail),b=B?frac(B)+'"':'base',g=B?frac(18.5+B)+'"':'18 1/2" + rail base';return `<h3>How to measure the fiddle</h3><div class="pic"><svg viewBox='0 0 640 420' role='img' aria-label='Side view of the end of a tie. The fiddle is 18 1/2 inches from the end of the tie to the field side lip of the tie plate.'><g font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif' font-weight='600' font-size='20' fill='#1f2a33'><rect x='30' y='189' width='580' height='86' fill='#d9c3a5' stroke='#8a6d47' stroke-width='2'/><path d='M326 177v-9l36-12q5-2 5-10v-46q0-6-6-8l-10-3v-24q0-7 8-7h30q8 0 8 7v24l-10 3q-6 2-6 8v46q0 8 5 10l36 12v9z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M270 189v-12h44v-11h12v11h96v-11h12v11h44v12z' fill='#c49a36' stroke='#7d5c10' stroke-width='2'/><path d='M30 189V386M326 166V338M422 166V386' stroke='#c81e1e' stroke-width='2' stroke-dasharray='6 5' fill='none'/><path d='M30 322H422M30 372H422M30 314v16M326 314v16M422 314v16M30 364v16M422 364v16' stroke='#c81e1e' stroke-width='3' fill='none'/><path d='M262 138L316 164M486 138L432 164' stroke='#1f2a33' stroke-width='2' fill='none'/><text x='30' y='30'>FIELD SIDE</text><text x='610' y='30' text-anchor='end'>GAUGE SIDE</text><text x='258' y='132' text-anchor='end'>Field side lip</text><text x='490' y='132'>Gauge side lip</text><text x='30' y='178'>End of tie</text><text x='374' y='34' text-anchor='middle'>${R} rail</text><text x='520' y='240' text-anchor='middle'>Tie</text><g fill='#c81e1e' font-size='22'><text x='178' y='312' text-anchor='middle'>Fiddle 18 1/2"</text><text x='374' y='312' text-anchor='middle'>${b}</text><text x='226' y='362' text-anchor='middle'>${B?'18 1/2" + '+b+' = '+g:g}</text></g><text x='226' y='406' text-anchor='middle' font-size='18'>Measure to the gauge side lip</text></g></svg><p>Good fiddle: 18" to 19" to the field side lip${B?", or "+frac(18+B)+'" to '+frac(19+B)+'" to the gauge side lip':""}. Outside that, pull the spikes and reset the plate. Rail is shown for reference; not to scale.</p></div>`}
 const HEEL=`<h3>Heel block: right side up</h3><div class="pic"><svg viewBox='0 0 640 450' role='img' aria-label='Top: heel block seen from above, between the stock rail and the diverging point, narrower at the PS end and wider at the PF end. Bottom: end view, right side up with the solid side and letters on top, next to a block upside down.'><g font-family='-apple-system,Segoe UI,Roboto,Arial,sans-serif' font-weight='600' font-size='19' fill='#1f2a33'><text x='30' y='26'>&#8592; To PS</text><text x='320' y='26' text-anchor='middle'>LOOKING DOWN</text><text x='610' y='26' text-anchor='end'>To PF &#8594;</text><path d='M30 44H610V88H30z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M30 138L610 198V242L30 182z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M150 88H490V185.6L150 150.4z' fill='#c49a36' stroke='#7d5c10' stroke-width='2'/><path d='M320 168V212' stroke='#1f2a33' stroke-width='3'/><path d='M175 40V203M225 40V208M415 40V228M465 40V233' stroke='#1f2a33' stroke-width='2' stroke-dasharray='5 4'/><text x='320' y='73' text-anchor='middle'>Line-side stock rail</text><text x='320' y='133' text-anchor='middle' fill='#0C2340'>LETTERS UP</text><text x='34' y='230'>Diverging point</text><text x='606' y='266' text-anchor='end'>Curved closure rail</text><g fill='#c81e1e'><text x='126' y='121' text-anchor='end'>Narrower</text><text x='514' y='143'>Wider</text></g><path d='M138 90V147M130 90h16M130 148h16M502 90V185M494 90h16M494 186h16' stroke='#c81e1e' stroke-width='3'/><path d='M30 286H610' stroke='#dde2e6' stroke-width='2'/><text x='320' y='314' text-anchor='middle'>LOOKING AT THE END</text><path d='M95 340h130v68h-24v-28h-82v28h-24z' fill='#c49a36' stroke='#7d5c10' stroke-width='2'/><path d='M120 340v-5h12v5M142 340v-5h12v5M164 340v-5h12v5M186 340v-5h12v5' fill='#7d5c10'/><path d='M415 340h24v28h82v-28h24v68h-130z' fill='#cfd8df' stroke='#5b6670' stroke-width='2'/><path d='M410 335L550 413M550 335L410 413' stroke='#c81e1e' stroke-width='5'/><text x='160' y='437' text-anchor='middle' fill='#1e7a3c'>RIGHT: solid side, letters up</text><text x='480' y='437' text-anchor='middle' fill='#c81e1e'>WRONG: upside down</text></g></svg><p>Typical block, not to scale. Shape, bolts and letters vary by manufacturer, so confirm on the blueprint. The other side mirrors this.</p></div>`;
-function stepFigures(t,s,i){S=t;return {top:s.img?'<div class="pic">'+picture(s,i)+'</div>':'',bottom:(s.fig?fiddleFig():'')+(s.heel?HEEL:'')+(s.cut?squareFig(0)+splitFig(0):'')+(s.sq?squareFig(1)+splitFig(1):'')+(s.back?backFrog():'')}}
+function stepFigures(t,s,i){S=t;return {top:s.pic?'<div class="pic">'+picture(s,i)+'</div>':'',bottom:(s.fig?fiddleFig():'')+(s.heel?HEEL:'')+(s.cut?squareFig(0)+splitFig(0):'')+(s.sq?squareFig(1):'')+(s.back?backFrog():'')}}
 
 /* ---------- saved data ---------- */
 function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){}
@@ -147,9 +183,18 @@ function load(){let d=null;try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){
 function save(d){try{localStorage.setItem(KEY,JSON.stringify(d));return true}catch(e){return false}}
 function blank(p){const now=new Date().toISOString();return fill(Object.assign({id:uid(),createdAt:now,updatedAt:now},p||{}))}
 function arr(a,n,v){a=Array.isArray(a)?a:[];const o=[];for(let i=0;i<n;i++)o.push(a[i]==null?v:a[i]);return o}
+// Version 1 had the steps in another order (heel block 4, straight closure 5, curve 6, bent rail 7, points 8, guard rails 9,
+// back of frog 10, stand 11). A new step counts as done only if every old step that makes it up was done; photos and notes move along.
+function toBobsOrder(t){const FROM=[[0],[1],[2],[3],[7],[4,8],[5],[6],[10],[7,10],[9],[11]],st=buildSteps(t),ok=t.done.map(a=>Array.isArray(a)&&a.length>0&&a.every(Boolean)),L=(a,k)=>Array.isArray(a&&a[k])?a[k]:[];
+ const done=st.map((x,i)=>i<4?t.done[i]:x.k.map(()=>FROM[i].every(k=>ok[k])));
+ const photos=st.map((x,i)=>[].concat(...(i===9?[L(t.photos,10).slice(0,1)]:FROM[i].map(k=>L(t.photos,k)))));
+ const at=st.map((x,i)=>FROM[i].map(k=>(t.doneAt||[])[k]||'').sort().pop());
+ const notes=st.map((x,i)=>i===9?'':FROM[i].map(k=>(t.notes||[])[k]||'').filter(Boolean).join(' '));
+ t.done=done;t.photos=photos;t.notes=notes;t.doneAt=at.map((v,i)=>FROM[i].every(k=>(t.doneAt||[])[k])?v:'');const s=FROM.findIndex(f=>f[0]===t.step);t.step=s<0?0:s}
 // Fills in anything missing, so a turnout saved by an older version still opens.
 function fill(t){
  for(const[k,v]of Object.entries({jobName:'',jobNumber:'',name:'',foreman:'',size:'10',hand:'r',rail:'',railOther:'',frog:'',stand:'',bend:'',tol:'0.125',cls:'1',step:0,finishedAt:'',signName:'',signature:'',customerSentAt:'',officeSentAt:''}))if(t[k]==null)t[k]=v;
+ if(t.sv!==2){if(Array.isArray(t.done)&&t.done.length)toBobsOrder(t);t.sv=2}
  const st=buildSteps(t);t.done=st.map((s,i)=>arr(t.done&&t.done[i],s.k.length,false));
  t.doneAt=arr(t.doneAt,st.length,'');t.notes=arr(t.notes,st.length,'');t.photos=st.map((s,i)=>Array.isArray(t.photos&&t.photos[i])?t.photos[i]:[]);
  t.bd=arr(t.bd,BEND.length,false);t.sp=arr(t.sp,SP.length,'');t.spT=arr(t.spT,SP.length,'');t.spNA=arr(t.spNA,SP.length,false);
@@ -164,7 +209,7 @@ const label=t=>(String(t.name||'').trim()?String(t.name).trim()+' \u00b7 ':'')+t
 const guarded=t=>t.frog!=='SMSG';
 const stepNA=(t,i)=>i===GUARD_STEP&&t.frog==='SMSG';
 function stepChecks(t,i){let n=t.done[i].filter(Boolean).length,of=t.done[i].length;
- if(i===7&&t.bend==='field'){n+=t.bd.filter(Boolean).length;of+=t.bd.length}
+ if(i===BEND_STEP&&t.bend==='field'){n+=t.bd.filter(Boolean).length;of+=t.bd.length}
  if(i===0){of+=2;n+=(t.stand?1:0)+(t.bend?1:0)}
  return {n,of}}
 const checksDone=(t,i)=>{const c=stepChecks(t,i);return c.n===c.of};
@@ -218,7 +263,7 @@ async function importFile(text){let o=null;try{o=JSON.parse(text)}catch(e){}
  t.photos=t.photos.map(l=>l.filter(p=>p&&/^[a-z0-9-]{6,40}$/i.test(String(p.id||''))&&/^data:image\/(jpeg|png);base64,/.test(String((o.photos||{})[p.id]||''))).map(p=>({id:String(p.id),takenAt:String(p.takenAt||'')})));
  return {t,photos:o.photos||{}}}
 
-window.STXT={KEY,uid,esc,dayOf,parse,frac,ftin,RAILS,FROGS,HANDS,LEADS,STAND,BENT,BEND,SHOTS,GUARD_STEP,SP,INS,INS_GUARD,TOLS,CLASSES,FRA,GAUGES,
+window.STXT={KEY,uid,esc,dayOf,parse,frac,ftin,RAILS,FROGS,HANDS,LEADS,STAND,BENT,BEND,SHOTS,GUARD_STEP,BEND_STEP,SP,INS,INS_GUARD,TOLS,CLASSES,FRA,GAUGES,
  buildSteps,stepFigures,load,save,blank,fill,spreadSrc,railLabel,railName,title,label,guarded,stepNA,stepChecks,checksDone,stepDone,restamp,stepsTotal,stepsFinished,finishedOn,current,
  spread,gauge,insNA,blockers,putPhoto,getPhoto,deletePhoto,toDataUrl,toBlob,exportFile,importFile};
 })();

@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "7";
+const CALC_VERSION = "8";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -624,7 +624,7 @@ function showProc(p) {
       (p.after ? '<p class="lead">' + esc(p.after) + "</p>" : "") + "</div>";
     const rel = (p.related || []).map((id) => CALCS.find((c) => c.id === id)).filter(Boolean);
     if (rel.length) h += '<h2 class="relh">Calculators for this job</h2><div class="tiles">' + rel.map((c) => tileHtml(c.id, c.title, c.sub)).join("") + "</div>";
-    if (p.id === "p61") h = '<div class="tiles" style="margin-bottom:12px">' + TURNOUT_TILE + '</div><p class="note">Building one now? Use the builder and follow its order. Bob\'s list below is for reference.</p>' + h;
+    if (p.id === "p61") h = '<div class="tiles" style="margin-bottom:12px">' + TURNOUT_TILE + '</div><p class="note">Building one now? The builder follows this same order, with pictures, measurements and a photo at each step.</p>' + h;
     h += '<p class="note" style="margin-top:14px">General guide from Bob\'s booklet. Follow the site plans, the owning railroad\'s standards and your supervisor.</p>';
   }
   $("#main").innerHTML = h;
