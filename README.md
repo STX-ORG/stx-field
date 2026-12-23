@@ -34,8 +34,10 @@ guard gauges N/A. The final report can't be made until everything passes or is m
 - `turnout/report.js`: the PDF pages (progress, final and customer copy), same look as the Daily Project Summary, 2 MB cap
 - `turnout/turnout.js`, `turnout/index.html`: the screens
 
-**Daily Report tie-in:** on the Photos step, **Building a turnout today** adds the steps finished on the report's date, with photos, to the
-daily PDF. On the day a turnout is finished, its whole final report goes in instead. `daily/index.html` loads `data.js` and `report.js`.
+**Daily Report tie-in:** any turnout worked on the date of a draft report goes in by itself (finished steps, steps in progress, that day's
+photos). **Building a turnout today** on the Photos step shows it and lets the supervisor change it; once he does, `turnoutSet` stops the
+automatic pick. **Add to today's daily report** in the builder opens `daily/#turnout=<id>`. On the day a turnout is finished, its whole final
+report goes in instead. `daily/index.html` loads `data.js` and `report.js`.
 Everything is saved on the phone; **Send to another phone** makes a file the next foreman loads.
 
 When you change a file in `turnout/`, bump its `?v=` in `turnout/index.html`, `daily/index.html`, `daily/sw.js` and `sw.js`, then bump

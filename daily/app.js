@@ -1,5 +1,5 @@
 const DEFAULT_EMAIL = "reports@stxrailroad.com";
-const APP_VERSION = "27";
+const APP_VERSION = "28";
 const CREW_PRESETS = ["Foreman", "Laborer", "Operator", "Hi-Rail Operator", "Truck Driver", "Welder", "Flagman"];
 const EQUIP_PRESETS = ["Excavator", "Tamper", "Regulator", "Spike Driver", "Loader", "Pickup"];
 const PRESETS = CREW_PRESETS.concat(EQUIP_PRESETS);
@@ -544,6 +544,7 @@ function render() {
   teardownSig();
   const app = document.getElementById("app");
   if (!app) return;
+  if (screen === "wizard") autoTurnouts(active());
   app.innerHTML = screen === "home" ? homeHtml() : wizardHtml();
   bind();
   if (focusSel && document.querySelector) {
@@ -1484,12 +1485,55 @@ function turnoutsOf(r) {
   const d = turnoutStore();
   return d ? (r.turnoutIds || []).map((id) => d.turnouts[id]).filter(Boolean) : [];
 }
-// Start with the ones worked on that day; if there is only one unfinished turnout, that one.
+// Any turnout worked on the day of this report goes in by itself, until the supervisor picks for himself.
+function autoTurnouts(r) {
+  if (!r || r.status !== "draft" || r.turnoutSet) return;
+  const d = turnoutStore();
+  if (!d) return;
+  const ids = d.order.filter((id) => window.STXT.activeOn(d.turnouts[id], r.date));
+  if (ids.join() === (r.turnoutIds || []).join() && (r.turnoutWork === "yes") === (ids.length > 0)) return;
+  if (!ids.length && r.turnoutWork !== "yes") return;
+  patch({ turnoutWork: ids.length ? "yes" : "", turnoutIds: ids });
+}
+// "Add to today's daily report" in Build a Turnout opens ../daily/#turnout=<id>.
+function openFromTurnout() {
+  const m = /^#turnout=([A-Za-z0-9]+)$/.exec(location.hash || "");
+  if (!m) return false;
+  history.replaceState(null, "", location.pathname + location.search);
+  const d = turnoutStore();
+  const t = d && d.turnouts[m[1]];
+  if (!t) return false;
+  const today = todayISO();
+  const num = String(t.jobNumber || "").trim();
+  const drafts = list().filter((r) => r.status === "draft" && r.date === today);
+  const same = (r) => { const n = String(r.projectNumber || "").trim(); return !n || !num || n === num; };
+  const found = drafts.find((r) => num && String(r.projectNumber || "").trim() === num) || drafts.find(same);
+  if (found) openReport(found.id); else start(false, true);
+  const r = active();
+  if (!r) return false;
+  const fresh = !found;
+  const p = {};
+  if (num && (fresh || !String(r.projectNumber || "").trim())) p.projectNumber = num;
+  if (t.jobName && (fresh || !String(r.jobName || "").trim())) p.jobName = t.jobName;
+  if (t.foreman && !String(r.printName || "").trim()) p.printName = t.foreman;
+  p.turnoutWork = "yes";
+  p.turnoutIds = (r.turnoutIds || []).includes(t.id) ? r.turnoutIds : (r.turnoutIds || []).concat(t.id);
+  if (r.turnoutSet) p.turnoutSet = true;
+  patch(p);
+  if (!r.pdfTitleCustom) patch({ pdfTitle: autoTitle(r) });
+  step = 5;
+  render();
+  const card = document.querySelector('[data-act="turnouttoggle"]');
+  if (card) card.scrollIntoView({ block: "center" });
+  toast(fresh ? "Started today's report with the turnout in it." : "Turnout added to today's report.");
+  return true;
+}
+// Checked by hand: start with the ones worked on that day; if there is only one unfinished turnout, that one.
 function suggestTurnouts(r) {
   const d = turnoutStore();
   if (!d) return [];
   const all = d.order.map((id) => d.turnouts[id]);
-  const today = all.filter((t) => window.STXT.finishedOn(t, r.date).length || window.STXT.isFinalDay(t, r.date));
+  const today = all.filter((t) => window.STXT.activeOn(t, r.date));
   if (today.length) return today.map((t) => t.id);
   const open = all.filter((t) => !t.finishedAt);
   return open.length === 1 ? [open[0].id] : [];
@@ -1497,7 +1541,8 @@ function suggestTurnouts(r) {
 function turnoutDayText(t, date) {
   const n = window.STXT.finishedOn(t, date).length;
   if (window.STXT.isFinalDay(t, date)) return "Finished this day. The whole final report goes in.";
-  return (n ? n + (n === 1 ? " step" : " steps") + " finished this day" : "No steps finished this day") +
+  const w = window.STXT.workedOn(t, date).length;
+  return ([n ? n + (n === 1 ? " step" : " steps") + " finished" : "", w ? w + " in progress" : ""].filter(Boolean).join(", ") || "Nothing recorded this day") +
     " · " + window.STXT.stepsFinished(t) + " of " + window.STXT.stepsTotal(t) + " done to date";
 }
 function turnoutCheck(r) {
@@ -1507,10 +1552,10 @@ function turnoutCheck(r) {
   const d = turnoutStore();
   const all = d ? d.order.map((id) => d.turnouts[id]) : [];
   // Finished turnouts drop off the list unless they were worked on that day or are already picked.
-  const show = all.filter((t) => !t.finishedAt || (r.turnoutIds || []).includes(t.id) || window.STXT.finishedOn(t, r.date).length || window.STXT.isFinalDay(t, r.date));
+  const show = all.filter((t) => !t.finishedAt || (r.turnoutIds || []).includes(t.id) || window.STXT.activeOn(t, r.date));
   out += '<div class="jha-slot"><div class="jha-h">Which turnout?</div>' +
     (show.length
-      ? '<p class="hint" style="margin:0 0 8px">The steps finished this day and their photos go in this PDF, after the job photos.</p>' +
+      ? '<p class="hint" style="margin:0 0 8px">The steps worked on this day and their photos go in this PDF, after the job photos.</p>' +
         show.map((t) => {
           const sel = (r.turnoutIds || []).includes(t.id);
           return '<button type="button" class="check-row' + (sel ? " on" : "") + '" data-turnout="' + esc(t.id) + '" aria-pressed="' + sel + '" style="margin-top:8px"><span class="box">' + (sel ? "✓" : "") + "</span><span>" + esc(window.STXT.label(t)) +
@@ -1867,7 +1912,7 @@ function bind() {
     if (!r) return;
     const id = b.getAttribute("data-turnout");
     const ids = r.turnoutIds || [];
-    patch({ turnoutIds: ids.includes(id) ? ids.filter((x) => x !== id) : ids.concat(id) });
+    patch({ turnoutIds: ids.includes(id) ? ids.filter((x) => x !== id) : ids.concat(id), turnoutSet: true });
     render();
   }));
   document.querySelectorAll("[data-railgap]").forEach((b) => b.addEventListener("click", () => {
@@ -2007,7 +2052,7 @@ function onAct(e) {
     const r = active();
     if (!r) return;
     const on = r.turnoutWork !== "yes";
-    patch({ turnoutWork: on ? "yes" : "", turnoutIds: on ? suggestTurnouts(r) : [] });
+    patch({ turnoutWork: on ? "yes" : "", turnoutIds: on ? suggestTurnouts(r) : [], turnoutSet: true });
     render();
   }
   if (act === "jhatoggle") {
@@ -4046,7 +4091,7 @@ window.addEventListener("pageshow", (e) => { if (e.persisted) { render(); if (st
 async function boot() {
   try {
     await load();
-    render();
+    if (!openFromTurnout()) render();
     loadLogo();
     watchForUpdates();
   } catch (err) {

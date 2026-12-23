@@ -4,14 +4,14 @@
 // service worker of their own) working with no signal.
 // Bump VERSION (and APP_VERSION in index.html) whenever anything changes, so phones
 // show the "new version is ready" banner.
-const VERSION = "stx-field-v2.8";
+const VERSION = "stx-field-v2.9";
 const PREFIX = "stx-field-v";
 const FILES = ["./", "index.html", "manifest.webmanifest", "assets/stx-logo.png",
   "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png",
   "assets/icon-maskable-512.png", "assets/favicon-32.png",
   "bob/", "bob/index.html", "bob/calc.js", "bob/booklet.js", "bob/specs.js", "bob/bob.svg",
   "bob/specs/specs-index.js",
-  "turnout/", "turnout/index.html", "turnout/data.js?v=2", "turnout/report.js?v=2", "turnout/turnout.js?v=2",
+  "turnout/", "turnout/index.html", "turnout/data.js?v=3", "turnout/report.js?v=3", "turnout/turnout.js?v=3",
   "daily/stx-logo-pdf-v2.jpg",
   "separation/", "separation/index.html", "separation/jspdf.umd.min.js", "separation/home-button.js"];
 
