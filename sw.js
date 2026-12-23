@@ -4,23 +4,15 @@
 // service worker of their own) working with no signal.
 // Bump VERSION (and APP_VERSION in index.html) whenever anything changes, so phones
 // show the "new version is ready" banner.
-const VERSION = "stx-field-v2.7";
+const VERSION = "stx-field-v2.8";
 const PREFIX = "stx-field-v";
 const FILES = ["./", "index.html", "manifest.webmanifest", "assets/stx-logo.png",
   "assets/icon-180.png", "assets/icon-192.png", "assets/icon-512.png",
   "assets/icon-maskable-512.png", "assets/favicon-32.png",
   "bob/", "bob/index.html", "bob/calc.js", "bob/booklet.js", "bob/specs.js", "bob/bob.svg",
   "bob/specs/specs-index.js",
-  "turnout/", "turnout/index.html", "turnout/data.js?v=1", "turnout/report.js?v=1", "turnout/turnout.js?v=1",
+  "turnout/", "turnout/index.html", "turnout/data.js?v=2", "turnout/report.js?v=2", "turnout/turnout.js?v=2",
   "daily/stx-logo-pdf-v2.jpg",
-  "turnout/img/n10r_s01.png", "turnout/img/n10r_s03.png", "turnout/img/n10r_s04.png", "turnout/img/n10r_s05.png",
-  "turnout/img/n10r_s06.png", "turnout/img/n10r_s07.png", "turnout/img/n10r_s08.png", "turnout/img/n10r_s10.png",
-  "turnout/img/n10l_s01.png", "turnout/img/n10l_s03.png", "turnout/img/n10l_s04.png", "turnout/img/n10l_s05.png",
-  "turnout/img/n10l_s06.png", "turnout/img/n10l_s07.png", "turnout/img/n10l_s08.png", "turnout/img/n10l_s10.png",
-  "turnout/img/n8r_s01.png", "turnout/img/n8r_s03.png", "turnout/img/n8r_s04.png", "turnout/img/n8r_s05.png",
-  "turnout/img/n8r_s06.png", "turnout/img/n8r_s07.png", "turnout/img/n8r_s08.png", "turnout/img/n8r_s10.png",
-  "turnout/img/n8l_s01.png", "turnout/img/n8l_s03.png", "turnout/img/n8l_s04.png", "turnout/img/n8l_s05.png",
-  "turnout/img/n8l_s06.png", "turnout/img/n8l_s07.png", "turnout/img/n8l_s08.png", "turnout/img/n8l_s10.png",
   "separation/", "separation/index.html", "separation/jspdf.umd.min.js", "separation/home-button.js"];
 
 self.addEventListener("install", (e) => {

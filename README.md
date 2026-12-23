@@ -26,8 +26,8 @@ Inside each app, a **house button** in the top bar goes back to the STX Field ho
 - **Android:** open the link in Chrome → **⋮** → **Add to Home screen**.
 
 ## Build a Turnout (`turnout/`)
-Opens from Building With Bob. Twelve steps for a No. 8 or No. 10 turnout, with pictures, checklists, stock rail spreads, gauges and a
-final inspection. A step is done only when every box is checked **and** it has a photo. A self-guarded (SMSG) frog marks step 10 and the
+Opens from Building With Bob. Twelve steps for a No. 8 or No. 10 turnout, in the order of Bob's procedure 6.1, with pictures, checklists, stock rail spreads, gauges and a
+final inspection. A step is done only when every box is checked **and** it has a photo. A self-guarded (SMSG) frog marks step 11 and the
 guard gauges N/A. The final report can't be made until everything passes or is marked N/A, then the foreman signs it.
 
 - `turnout/data.js`: steps, pictures, pass/fail rules, saved data (`stx-turnout-v1`) and photos (IndexedDB `stx-turnout`)

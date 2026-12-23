@@ -1,7 +1,7 @@
 /* STX Field: Build a Turnout. The crew's screens. Steps, pictures and storage are in data.js, PDFs in report.js. */
 (function(){
 "use strict";
-const VERSION='1',OFFICE='reports@stxrailroad.com';
+const VERSION='2',OFFICE='reports@stxrailroad.com';
 const T=window.STXT,esc=T.esc,$=id=>document.getElementById(id);
 let db=T.load(),id='',tab='build',note='';
 const urls=new Map();
@@ -40,7 +40,7 @@ function infoCard(t){return '<div class="card"><h2>Job and turnout</h2>'+
  '<label class="f" for="s-rail">Rail size</label>'+sel('rail',t.rail,T.RAILS,'Pick the rail size')+
  (t.rail==='other'?'<label class="f" for="t-railOther">What rail is it?</label>'+txt('railOther',t.railOther,'e.g. 100 RE'):'')+
  '<label class="f" for="s-frog">Frog type</label>'+sel('frog',t.frog,Object.entries(T.FROGS),'Pick the frog type')+
- '<p class="hint" style="margin:8px 0 0">'+(t.frog==='SMSG'?'Self-guarded frog: no guard rails, so step 10 and the guard gauges are marked N/A.':t.frog==='RBM'?'Rail bound manganese frog: guard rails go in at step 10.':'A self-guarded frog has no guard rails, so step 10 and the guard gauges get marked N/A for you.')+'</p></div>'}
+ '<p class="hint" style="margin:8px 0 0">'+(t.frog==='SMSG'?'Self-guarded frog: no guard rails, so step '+(T.GUARD_STEP+1)+' and the guard gauges are marked N/A.':t.frog==='RBM'?'Rail bound manganese frog: guard rails go in at step '+(T.GUARD_STEP+1)+'.':'A self-guarded frog has no guard rails, so step '+(T.GUARD_STEP+1)+' and the guard gauges get marked N/A for you.')+'</p></div>'}
 
 /* ---------- build ---------- */
 function buildHtml(t){
@@ -55,7 +55,7 @@ function buildHtml(t){
   else if(t.bend!=='field')h+='<div class="note">Pre-bent or bend on site is <b>not recorded</b>. Confirm it and record it in step 1.</div>';
   else h+='<h3>Bend the stock rail first</h3>'+ck(T.BEND,t.bd,'b')+'<div class="note">Draft bending procedure, still being reviewed. The turnout blueprint, the bender\'s manual and the railroad\'s rules govern.</div><h3>Then set the rail</h3>'}
  h+=ck(s.k,t.done[i],'k');
- if(s.picks)h+='<div class="card"><h2>Record these</h2><label class="f">Rail size</label>'+sel('rail',t.rail,T.RAILS,'Pick the rail size')+(t.rail==='other'?'<label class="f">What rail is it?</label>'+txt('railOther',t.railOther,'e.g. 100 RE'):'')+'<label class="f">Frog type</label>'+sel('frog',t.frog,Object.entries(T.FROGS),'Pick the frog type')+'<label class="f">Switch stand side</label>'+seg('stand',t.stand,Object.entries(T.STAND))+'<label class="f">Diverging stock rail</label>'+seg('bend',t.bend,Object.entries(T.BENT))+'<p class="hint" style="margin:8px 0 0">If you pick Bend on site, the bending steps open in step 8.</p></div>';
+ if(s.picks)h+='<div class="card"><h2>Record these</h2><label class="f">Rail size</label>'+sel('rail',t.rail,T.RAILS,'Pick the rail size')+(t.rail==='other'?'<label class="f">What rail is it?</label>'+txt('railOther',t.railOther,'e.g. 100 RE'):'')+'<label class="f">Frog type</label>'+sel('frog',t.frog,Object.entries(T.FROGS),'Pick the frog type')+'<label class="f">Switch stand side</label>'+seg('stand',t.stand,Object.entries(T.STAND))+'<label class="f">Diverging stock rail</label>'+seg('bend',t.bend,Object.entries(T.BENT))+'<p class="hint" style="margin:8px 0 0">If you pick Bend on site, the bending steps open in step '+(T.BEND_STEP+1)+'.</p></div>';
  h+='<div class="card ph'+(ph.length?' ok':'')+'" id="phCard"><h2>Step '+(i+1)+' photo '+(ph.length?'\u2713':'(required)')+'</h2><p class="hint">Get '+esc(T.SHOTS[i])+'.</p>'+
   (ph.length?'<div class="thumbs">'+ph.map(p=>'<div><img data-photo="'+esc(p.id)+'" alt="Step '+(i+1)+' photo"><button type="button" data-rm="'+esc(p.id)+'" aria-label="Remove photo">\u00d7</button></div>').join('')+'</div>':'')+
   (ph.length<4?'<div class="row"><button class="btn navy" data-act="cam">'+(ph.length?'Take another':'Take photo')+'</button><button class="btn line" data-act="lib">From library</button></div>':'')+'<input type="file" id="cam" accept="image/*" capture="environment" hidden><input type="file" id="lib" accept="image/*" hidden></div>';
