@@ -197,9 +197,12 @@ function fill(t){
  if(t.sv!==2){if(Array.isArray(t.done)&&t.done.length)toBobsOrder(t);t.sv=2}
  const st=buildSteps(t);t.done=st.map((s,i)=>arr(t.done&&t.done[i],s.k.length,false));
  t.doneAt=arr(t.doneAt,st.length,'');t.notes=arr(t.notes,st.length,'');t.photos=st.map((s,i)=>Array.isArray(t.photos&&t.photos[i])?t.photos[i]:[]);
+ if(!t.log||typeof t.log!=='object'||Array.isArray(t.log))t.log={};
  t.bd=arr(t.bd,BEND.length,false);t.sp=arr(t.sp,SP.length,'');t.spT=arr(t.spT,SP.length,'');t.spNA=arr(t.spNA,SP.length,false);
  if(t.spSrc!=='sheet'&&t.spSrc!=='mine')t.spSrc='';
  t.g=Object.assign({gGauge:'',gCheck:'',gFace:'',gFlange:''},t.g);t.ins=arr(t.ins,INS.length,false);t.insNA=arr(t.insNA,INS.length,false);
+ // Turnouts started before the daily log was kept: count what is half done toward the day it was last changed.
+ if(!Object.keys(t.log).length&&t.updatedAt){const d={};t.done.forEach((_,i)=>{const c=stepChecks(t,i),p=t.photos[i].length;if(!t.doneAt[i]&&!stepNA(t,i)&&(c.n||p))d[i]={n:c.n,of:c.of,p}});if(Object.keys(d).length)t.log[dayOf(t.updatedAt)]=d}
  return t}
 // The spread sheet we have is for 132 lb rail and matches 136 (same base and head). Other rail uses the blueprint's numbers.
 const spreadSrc=t=>t.spSrc||(t.rail==='132'||t.rail==='136'?'sheet':'mine');
@@ -219,6 +222,14 @@ function restamp(t){t.done.forEach((_,i)=>{if(stepDone(t,i)){if(!t.doneAt[i])t.d
 const stepsTotal=t=>t.done.filter((_,i)=>!stepNA(t,i)).length;
 const stepsFinished=t=>t.done.filter((_,i)=>stepDone(t,i)).length;
 const finishedOn=(t,day)=>t.done.map((_,i)=>i).filter(i=>t.doneAt[i]&&dayOf(t.doneAt[i])===day);
+// What was worked on each day, finished or not: log[day][step] = {n, of, p} (boxes checked, boxes in the step, photos).
+function touch(t,i){const day=dayOf(),c=stepChecks(t,i),p=t.photos[i].length,d=t.log[day]=t.log[day]||{};if(c.n||p)d[i]={n:c.n,of:c.of,p};else delete d[i]}
+// Steps worked on that day but not finished that day.
+function workedOn(t,day){const fin=finishedOn(t,day),d=t.log[day],out=[];
+ if(d)Object.keys(d).map(Number).sort((a,b)=>a-b).forEach(i=>{if(t.done[i]&&!fin.includes(i)&&!stepNA(t,i)&&!(t.doneAt[i]&&dayOf(t.doneAt[i])<day))out.push({i,n:d[i].n,of:d[i].of,p:d[i].p})});
+ return out}
+const activeOn=(t,day)=>finishedOn(t,day).length>0||workedOn(t,day).length>0||(!!t.finishedAt&&dayOf(t.finishedAt)===day);
+const workText=w=>w.n===w.of?(w.p?'Checked':'Checked, needs photo'):w.n+' of '+w.of+' items';
 function current(t){const i=t.done.findIndex((_,k)=>!stepNA(t,k)&&!stepDone(t,k));return i}
 
 /* ---------- pass / fail ---------- */
@@ -264,6 +275,6 @@ async function importFile(text){let o=null;try{o=JSON.parse(text)}catch(e){}
  return {t,photos:o.photos||{}}}
 
 window.STXT={KEY,uid,esc,dayOf,parse,frac,ftin,RAILS,FROGS,HANDS,LEADS,STAND,BENT,BEND,SHOTS,GUARD_STEP,BEND_STEP,SP,INS,INS_GUARD,TOLS,CLASSES,FRA,GAUGES,
- buildSteps,stepFigures,load,save,blank,fill,spreadSrc,railLabel,railName,title,label,guarded,stepNA,stepChecks,checksDone,stepDone,restamp,stepsTotal,stepsFinished,finishedOn,current,
+ buildSteps,stepFigures,load,save,blank,fill,spreadSrc,railLabel,railName,title,label,guarded,stepNA,stepChecks,checksDone,stepDone,restamp,stepsTotal,stepsFinished,finishedOn,touch,workedOn,activeOn,workText,current,
  spread,gauge,insNA,blockers,putPhoto,getPhoto,deletePhoto,toDataUrl,toBlob,exportFile,importFile};
 })();

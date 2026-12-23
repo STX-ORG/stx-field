@@ -23,7 +23,7 @@ async function fit(blob,cap,key){if(!cap||blob.size<=cap)return blob;const ck=ke
 // Which photos go in: a day's report has the steps finished that day; the others have every step.
 // A turnout finished on the report's date brings its whole final report into that daily.
 const isFinalDay=(t,date)=>!!t.finishedAt&&T.dayOf(t.finishedAt)===date;
-function photoList(t,mode,date){const steps=T.buildSteps(t),pick=mode==='day'&&!isFinalDay(t,date)?T.finishedOn(t,date):steps.map((_,i)=>i).filter(i=>!T.stepNA(t,i));
+function photoList(t,mode,date){const steps=T.buildSteps(t),pick=mode==='day'&&!isFinalDay(t,date)?T.finishedOn(t,date).concat(T.workedOn(t,date).map(w=>w.i)).sort((a,b)=>a-b):steps.map((_,i)=>i).filter(i=>!T.stepNA(t,i));
  const out=[];pick.forEach(i=>t.photos[i].forEach((p,n)=>out.push({id:p.id,takenAt:p.takenAt,cap:'Step '+(i+1)+': '+steps[i].t+(n?' ('+(n+1)+')':'')})));return out}
 
 async function drawPages(doc,t,o){
@@ -51,11 +51,11 @@ async function drawPages(doc,t,o){
  y=94;
 
  // ----- big numbers -----
- const today=o.mode==='day'?T.finishedOn(t,o.date):[];
+ const today=o.mode==='day'?T.finishedOn(t,o.date):[],part=o.mode==='day'&&!full?T.workedOn(t,o.date):[];
  const spr=T.SP.map((_,i)=>T.spread(t,i)),gau=T.GAUGES.map(g=>T.gauge(t,g[0])),cnt=(a,s)=>a.filter(x=>x.s===s).length;
  const insDone=T.INS.filter((_,j)=>t.ins[j]&&!T.insNA(t,j)).length,insOf=T.INS.filter((_,j)=>!T.insNA(t,j)).length;
  const boxes=full?[[T.stepsFinished(t)+' of '+T.stepsTotal(t),'STEPS COMPLETE'],[cnt(spr,'ok')+' of '+(spr.length-cnt(spr,'na')),'SPREADS IN TOLERANCE'],[cnt(gau,'ok')+' of '+(gau.length-cnt(gau,'na')),'GAUGES PASSED'],[insDone+' of '+insOf,'INSPECTION ITEMS']]
-  :[[String(today.length),today.length===1?'STEP FINISHED TODAY':'STEPS FINISHED TODAY'],[T.stepsFinished(t)+' of '+T.stepsTotal(t),'STEPS COMPLETE TO DATE']];
+  :[[String(today.length),today.length===1?'STEP FINISHED TODAY':'STEPS FINISHED TODAY'],[String(part.length),part.length===1?'STEP IN PROGRESS':'STEPS IN PROGRESS'],[T.stepsFinished(t)+' of '+T.stepsTotal(t),'STEPS COMPLETE TO DATE']];
  const bw=(CW-(boxes.length-1)*8)/boxes.length;
  boxes.forEach((b,i)=>{const x=M+i*(bw+8);fillc(NAVY);doc.roundedRect(x,y,bw,42,4,4,'F');font(true,17);col(CREAM);doc.text(b[0],x+bw/2,y+21,{align:'center'});font(true,6.8);col(BRASS);doc.text(b[1],x+bw/2,y+34,{align:'center'})});
  y+=52;
@@ -67,9 +67,9 @@ async function drawPages(doc,t,o){
  y+=Math.ceil(det.length/2)*13.5+8;
 
  if(!full){
-  bar('Steps finished today');y+=15;
-  if(today.length)y=table(M,CW,y,[30,CW-150,120],['#','Step','Finished'],today.map(i=>({s:'ok',c:[String(i+1),steps[i].t,new Date(t.doneAt[i]).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})]})))+12;
-  else{const c=T.current(t);font(false,9);col(INK);doc.text('No steps were finished today.'+(c>=0?' Working on step '+(c+1)+': '+steps[c].t+' ('+T.stepChecks(t,c).n+' of '+T.stepChecks(t,c).of+' items).':''),M+6,y+12,{maxWidth:CW-12});y+=34}
+  bar('Work done today');y+=15;
+  if(today.length||part.length)y=table(M,CW,y,[30,CW-190,160],['#','Step','Status'],today.map(i=>({i,s:'ok',c:[String(i+1),steps[i].t,'Finished '+new Date(t.doneAt[i]).toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})]})).concat(part.map(w=>({i:w.i,s:'na',c:[String(w.i+1),steps[w.i].t,'In progress: '+T.workText(w).toLowerCase()]}))).sort((a,b)=>a.i-b.i))+12;
+  else{const c=T.current(t);font(false,9);col(INK);doc.text('No turnout work was recorded today.'+(c>=0?' Working on step '+(c+1)+': '+steps[c].t+' ('+T.stepChecks(t,c).n+' of '+T.stepChecks(t,c).of+' items).':''),M+6,y+12,{maxWidth:CW-12});y+=34}
  }else{
   const gw=12,lw=(CW-gw)*.56,rw=CW-gw-lw,rx=M+lw+gw;
   bar('Build steps',M,lw);bar('Stock rail spreads (\u00b1'+T.frac(+t.tol)+'")',rx,rw);

@@ -1,14 +1,14 @@
 /* STX Field: Build a Turnout. The crew's screens. Steps, pictures and storage are in data.js, PDFs in report.js. */
 (function(){
 "use strict";
-const VERSION='2',OFFICE='reports@stxrailroad.com';
+const VERSION='3',OFFICE='reports@stxrailroad.com';
 const T=window.STXT,esc=T.esc,$=id=>document.getElementById(id);
 let db=T.load(),id='',tab='build',note='';
 const urls=new Map();
 const HOME='<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h5v-6h4v6h5V9.5"/></svg>';
 const cur=()=>db.turnouts[id];
 function toast(m){const e=$('toast');e.textContent=m;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),3200)}
-function store(t){if(t){t.updatedAt=new Date().toISOString();T.restamp(t)}if(!T.save(db))toast('Phone storage is full. Delete old turnouts or sent reports.')}
+function store(t,step){if(t){t.updatedAt=new Date().toISOString();T.restamp(t);if(step!=null)T.touch(t,step)}if(!T.save(db))toast('Phone storage is full. Delete old turnouts or sent reports.')}
 // A finished turnout is locked, so the signed report and the turnout always match.
 function locked(t){if(!t.finishedAt)return false;toast('This turnout is finished. Tap Reopen on the Report tab to change it.');return true}
 function ask(text,yes,cls){return new Promise(res=>{const d=document.createElement('div');d.className='ask';d.innerHTML='<div class="card" role="dialog" aria-modal="true"><p>'+esc(text)+'</p><button class="btn '+(cls||'navy')+'" data-y>'+esc(yes)+'</button><button class="btn" data-n>Cancel</button></div>';document.body.appendChild(d);const end=v=>{d.remove();res(v)};d.querySelector('[data-y]').onclick=()=>end(true);d.querySelector('[data-n]').onclick=()=>end(false);d.querySelector('[data-n]').focus()})}
@@ -63,7 +63,7 @@ function buildHtml(t){
  h+='<div class="card"><h2>Notes for the office</h2><p class="hint">Optional. Missing parts, problems, anything different. The customer copy leaves these out.</p><textarea data-note="'+i+'" aria-label="Notes for step '+(i+1)+'">'+esc(t.notes[i])+'</textarea></div>';
  const left=[];if(c.n<c.of)left.push(c.of-c.n+(c.of-c.n===1?' item':' items')+' left');if(!ph.length)left.push('photo needed');
  h+=T.stepDone(t,i)?'<div class="ready" id="stState">\u2713 Step '+(i+1)+' is done.</div>':'<p class="hint" id="stState"><b>Not done yet:</b> '+left.join(', ')+'.</p>';
- return h+nav(i,st.length)}
+ return h+nav(i,st.length)+(t.finishedAt?'':'<button class="btn line" data-tab="report">Done for the day</button>')}
 const nav=(i,n)=>'<div class="nav"><button class="btn" data-step="'+(i-1)+'"'+(i?'':' disabled')+'>Previous</button>'+(i<n-1?'<button class="btn navy" data-step="'+(i+1)+'">Next step</button>':'<button class="btn navy" data-tab="spreads">Spreads</button>')+'</div>';
 
 /* ---------- spreads ---------- */
@@ -80,9 +80,12 @@ function inspectHtml(t){const f=T.FRA[t.cls]||T.FRA[1],hint={gGauge:'Design 4\' 
  '<h3>Final inspection</h3><ul class="ck">'+T.INS.map((k,j)=>{const auto=j===T.INS_GUARD&&!T.guarded(t),na=T.insNA(t,j);return '<li class="'+(na?'off':'')+'"><label><input type="checkbox" data-i="'+j+'"'+(t.ins[j]&&!na?' checked':'')+(auto?' disabled':'')+'><span>'+esc(k)+'</span></label><label class="na"><input type="checkbox" data-n="'+j+'"'+(na?' checked':'')+(auto?' disabled':'')+' aria-label="Not applicable: '+esc(k)+'">N/A</label></li>'}).join('')+'</ul><button class="btn navy" data-tab="report">Go to the report</button>'}
 
 /* ---------- report ---------- */
-function reportHtml(t){const day=T.dayOf(),n=T.finishedOn(t,day).length,bl=T.blockers(t),d=daily();let h='';
- if(t.finishedAt)h+='<div class="ready">\u2713 Finished '+new Date(t.finishedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+(t.signName?' by '+esc(t.signName):'')+'</div><div class="card"><h2>Final report</h2><button class="btn brass" data-act="office">Send to the office</button><button class="btn navy" data-act="customer">Send the customer copy</button><div class="row"><button class="btn line" data-act="pvfinal">Preview office</button><button class="btn line" data-act="pvcust">Preview customer</button></div><p class="hint" style="margin:10px 0 0">It also goes in the daily report for '+new Date(t.finishedAt).toLocaleDateString()+' when you check <b>Building a turnout today</b>. The customer copy leaves out the crew notes.</p><button class="btn" data-act="reopen">Reopen to make a change</button></div>';
- else{h+='<div class="card"><h2>Today\'s progress</h2><p class="hint">'+(n?n+(n===1?' step':' steps')+' finished today.':'No steps finished today yet.')+' In the Daily Report, on the Photos step, check <b>Building a turnout today</b>. Today\'s finished steps and photos go in that PDF.</p><a class="btn navy" style="text-decoration:none" href="../daily/">Open the Daily Report</a><button class="btn line" data-act="pvday">Preview today\'s pages</button></div>';
+// What today's daily report will say about this turnout.
+function todayList(t,day){const st=T.buildSteps(t),a=T.finishedOn(t,day).map(i=>({i,ok:1,s:'Finished'})).concat(T.workedOn(t,day).map(w=>({i:w.i,s:T.workText(w)}))).sort((x,y)=>x.i-y.i);
+ return a.length?a.map(x=>'<div class="sp"><b>'+(x.i+1)+'. '+esc(st[x.i].t)+'</b><span class="res s-'+(x.ok?'ok':'todo')+'">'+esc(x.s)+'</span></div>').join(''):'<p class="hint">Nothing recorded today yet. Check off what got done on the Build tab first.</p>'}
+function reportHtml(t){const day=T.dayOf(),bl=T.blockers(t),d=daily(),any=T.activeOn(t,day);let h='';
+ if(t.finishedAt)h+='<div class="ready">\u2713 Finished '+new Date(t.finishedAt).toLocaleString([],{dateStyle:'medium',timeStyle:'short'})+(t.signName?' by '+esc(t.signName):'')+'</div><div class="card"><h2>Final report</h2><button class="btn brass" data-act="office">Send to the office</button><button class="btn navy" data-act="customer">Send the customer copy</button><div class="row"><button class="btn line" data-act="pvfinal">Preview office</button><button class="btn line" data-act="pvcust">Preview customer</button></div><p class="hint" style="margin:10px 0 0">It also goes in the daily report for '+new Date(t.finishedAt).toLocaleDateString()+' by itself. The customer copy leaves out the crew notes.</p>'+(T.dayOf(t.finishedAt)===day?'<a class="btn line" style="text-decoration:none" href="../daily/#turnout='+t.id+'">Open it in today\'s daily report</a>':'')+'<button class="btn" data-act="reopen">Reopen to make a change</button></div>';
+ else{h+='<div class="card"><h2>Done for the day</h2>'+todayList(t,day)+(any?'<a class="btn brass" style="text-decoration:none" href="../daily/#turnout='+t.id+'">Add to today\'s daily report</a><button class="btn line" data-act="pvday">Preview today\'s pages</button><p class="hint" style="margin:10px 0 0">Finished and unfinished steps both go in, with today\'s photos. Anything you add later today updates the report by itself until it\'s sent.</p>':'')+'</div>';
   h+='<div class="card"><h2>Final report</h2>'+(bl.length?'<p class="hint">These have to be finished, fixed or marked N/A first. Tap one to go to it.</p>'+bl.map((b,i)=>'<button type="button" class="blk" data-blk="'+i+'">'+esc(b.txt)+'</button>').join(''):
    '<div class="ready">Everything checks out. Sign it to finish the turnout.</div><label class="f" for="t-signName">Print name</label>'+txt('signName',t.signName||t.foreman,'Your name')+'<label class="f">Signature</label>'+(t.signature?'<div class="pic" style="padding:10px"><img src="'+esc(t.signature)+'" alt="Signature" style="max-width:100%;max-height:110px;display:block;margin:auto"></div><button class="btn" data-act="clearsig">Sign again</button>':'<canvas class="sig" id="sig" aria-label="Sign here"></canvas>'+(d.mySig?'<button class="btn" data-act="mysig">Use my saved signature</button>':''))+'<button class="btn brass" data-act="finish">Finish the turnout</button>')+'</div>'}
  h+='<div class="card"><h2>Send to another phone</h2><p class="hint">If someone else is taking over, send them this turnout with its photos. After that, only one of you should keep working on it. The two phones don\'t stay in sync.</p><button class="btn line" data-act="hand">Send this turnout</button></div>';
@@ -101,7 +104,7 @@ function go(t,s){tab=s;render()}
 
 /* ---------- photos in ---------- */
 function shrink(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),i=new Image();i.onload=()=>{const k=Math.min(1,1600/Math.max(i.naturalWidth,i.naturalHeight)),c=document.createElement('canvas');c.width=Math.round(i.naturalWidth*k);c.height=Math.round(i.naturalHeight*k);c.getContext('2d').drawImage(i,0,0,c.width,c.height);URL.revokeObjectURL(u);c.toBlob(b=>b?res(b):rej(new Error('blob')),'image/jpeg',.8)};i.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('image'))};i.src=u})}
-async function addPhoto(file){const t=cur(),i=t&&t.step;if(!file||!t||locked(t))return;try{const b=await shrink(file),k=T.uid();await T.putPhoto(k,b);t.photos[i].push({id:k,takenAt:new Date(file.lastModified||Date.now()).toISOString()});const was=!!t.doneAt[i];store(t);render(true);if(!was&&t.doneAt[i])toast('Step '+(i+1)+' is done.')}catch(e){toast('Could not add that photo.')}}
+async function addPhoto(file){const t=cur(),i=t&&t.step;if(!file||!t||locked(t))return;try{const b=await shrink(file),k=T.uid();await T.putPhoto(k,b);t.photos[i].push({id:k,takenAt:new Date(file.lastModified||Date.now()).toISOString()});const was=!!t.doneAt[i];store(t,i);render(true);if(!was&&t.doneAt[i])toast('Step '+(i+1)+' is done.')}catch(e){toast('Could not add that photo.')}}
 
 /* ---------- signature ---------- */
 function sigPad(){const c=$('sig');if(!c)return;const w=c.clientWidth||300,h=c.clientHeight||150,x=c.getContext('2d');c.width=w*2;c.height=h*2;x.setTransform(2,0,0,2,0,0);x.lineWidth=2.6;x.lineCap=x.lineJoin='round';x.strokeStyle='#142033';let on=false,p=null;
@@ -141,8 +144,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  if(d.tab){tab=d.tab;return render()}
  if(d.step!=null&&t){const n=+d.step;if(n<0||n>11)return;t.step=n;T.save(db);tab='build';return render()}
  if(d.blk!=null){const x=T.blockers(t)[+d.blk];if(!x)return;if(x.tab==='info'){tab='build';t.step=0}else{tab=x.tab;if(x.step!=null)t.step=x.step}return render()}
- if(d.seg){if(locked(t))return;t[d.seg]=d.v;store(t);return render(true)}
- if(d.rm){if(locked(t)||!await ask('Remove this photo?','Remove','bad'))return;t.photos[t.step]=t.photos[t.step].filter(p=>p.id!==d.rm);await T.deletePhoto(d.rm);store(t);return render(true)}
+ if(d.seg){if(locked(t))return;t[d.seg]=d.v;store(t,d.seg==='stand'||d.seg==='bend'?0:null);return render(true)}
+ if(d.rm){if(locked(t)||!await ask('Remove this photo?','Remove','bad'))return;t.photos[t.step]=t.photos[t.step].filter(p=>p.id!==d.rm);await T.deletePhoto(d.rm);store(t,t.step);return render(true)}
  const a=d.act;if(!a)return;
  if(a==='list'){if(tab==='new')return discard();id='';return render()}
  if(a==='new'){const p=daily(),n=T.blank({jobName:p.jobName,jobNumber:p.jobNumber,foreman:p.foreman});db.turnouts[n.id]=n;db.order.unshift(n.id);id=n.id;tab='new';return render()}
@@ -166,7 +169,7 @@ document.addEventListener('change',e=>{const el=e.target,d=el.dataset,t=cur();
  const i=t.step,was=!!t.doneAt[i];
  if(d.k!=null)t.done[i][+d.k]=el.checked;if(d.b!=null)t.bd[+d.b]=el.checked;
  if(d.i!=null){t.ins[+d.i]=el.checked;if(el.checked)t.insNA[+d.i]=false}if(d.n!=null){t.insNA[+d.n]=el.checked;if(el.checked)t.ins[+d.n]=false}if(d.spna!=null)t.spNA[+d.spna]=el.checked;
- store(t);render(true);
+ store(t,d.k!=null||d.b!=null?i:null);render(true);
  if(d.k!=null||d.b!=null){if(!was&&t.doneAt[i])toast('Step '+(i+1)+' is done.');else if(el.checked&&T.checksDone(t,i)&&!t.photos[i].length){toast('All checked. Now take the step '+(i+1)+' photo.');$('phCard').scrollIntoView({block:'center'})}}});
 document.addEventListener('input',e=>{const el=e.target,d=el.dataset,t=cur();if(!t||(d.txt==null&&d.note==null&&d.sp==null&&d.spt==null&&d.g==null))return;
  if(t.finishedAt&&d.txt!=='signName'){locked(t);return render(true)}
