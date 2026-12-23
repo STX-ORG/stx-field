@@ -1,9 +1,11 @@
-const CACHE = "stx-field-daily-v6";
+const CACHE = "stx-field-daily-v7";
 const ASSETS = [
   "./",
   "./index.html",
   "./app.js",
-  "./app.js?v=25",
+  "./app.js?v=27",
+  "../turnout/data.js?v=1",
+  "../turnout/report.js?v=1",
   "./home-button.js",
   "./fonts/sig-classic.woff2",
   "./fonts/sig-formal.woff2",

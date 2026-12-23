@@ -2,7 +2,7 @@
 // current values, e.g. the chosen mode) and compute(v) returns the result. One renderer draws them all.
 // Inputs accept plain numbers, commas and fractions ("19 1/2", "3/4"). Values are kept on the phone.
 "use strict";
-const CALC_VERSION = "6";
+const CALC_VERSION = "7";
 
 // ---------- numbers ----------
 function parseNum(s) {
@@ -567,10 +567,13 @@ const HOME_ICON = '<svg viewBox="0 0 24 24"><path d="M3 10.5 12 3l9 7.5"/><path 
 function tileHtml(href, title, sub) {
   return '<a class="tile" href="#' + href + '"><div class="txt"><b>' + esc(title) + "</b>" + (sub ? "<span>" + esc(sub) + "</span>" : "") + '</div><div class="go">›</div></a>';
 }
+const TURNOUT_TILE = '<a class="tile" href="../turnout/"><div class="txt"><b>Step-by-step turnout builder</b><span>12 steps with pictures and photos. Goes in the daily report</span></div><div class="go">›</div></a>';
 // The Building With Bob menu: fold-open groups inside fold-open groups.
 function menuTree() {
   const hasBook = typeof BOOKLET !== "undefined";
   const tree = [];
+  // Build a Turnout is its own app in ../turnout/ (it keeps photos and makes the turnout reports).
+  tree.push({ key: "turnout", title: "Build a Turnout", tiles: [TURNOUT_TILE] });
   if (typeof SPEC_MANUALS !== "undefined") {
     tree.push({ key: "specs", title: "Railroad Specs", tiles: [tileHtml("specs", "Look up the specs", "Search every railroad's manual. Try: csx turnout")]
       .concat(SPEC_MANUALS.map((m) => '<a class="tile man" href="#m-' + m.id + '"><span class="rr" style="background:' + m.color + '">' + esc(m.badge) + '</span><div class="txt"><b>' + esc(m.name) + "</b><span>" + esc(m.date) + '</span></div><div class="go">›</div></a>')) });
@@ -621,6 +624,7 @@ function showProc(p) {
       (p.after ? '<p class="lead">' + esc(p.after) + "</p>" : "") + "</div>";
     const rel = (p.related || []).map((id) => CALCS.find((c) => c.id === id)).filter(Boolean);
     if (rel.length) h += '<h2 class="relh">Calculators for this job</h2><div class="tiles">' + rel.map((c) => tileHtml(c.id, c.title, c.sub)).join("") + "</div>";
+    if (p.id === "p61") h = '<div class="tiles" style="margin-bottom:12px">' + TURNOUT_TILE + '</div><p class="note">Building one now? Use the builder and follow its order. Bob\'s list below is for reference.</p>' + h;
     h += '<p class="note" style="margin-top:14px">General guide from Bob\'s booklet. Follow the site plans, the owning railroad\'s standards and your supervisor.</p>';
   }
   $("#main").innerHTML = h;
